@@ -14,6 +14,7 @@ Only these survive:
 - Lint and type suppressions whose rule is wrong for that line, pedantic, or style-only.
 - Non-obvious behaviour forced by something we cannot change: an external dependency, platform, vendor or protocol.
 - Doc comments that define a public API contract: an export that other packages or users consume.
+- A comment at a module's or function's declaration stating a contract its types cannot express: units, an invariant, a required call order, or an error mode. Before keeping it, check that no cheap type, assertion or test could carry it instead.
 - Links to an issue, RFC or advisory that explains a constraint the code cannot express.
 
 When you are unsure a keep rule applies, delete the comment.

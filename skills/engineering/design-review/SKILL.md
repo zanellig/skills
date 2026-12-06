@@ -8,7 +8,7 @@ license: MIT
 
 Complexity is whatever makes code hard to understand or change (Ousterhout, _A Philosophy of Software Design_). It grows one reasonable change at a time, and agents copy the code beside their edit, so every diff either leaves that code worth copying or adds debt. This review finds the debt a diff adds or extends.
 
-Run the repo's mechanical checks first (the structure, lint or type command its `AGENTS.md` names) and fix what they report. This review covers what no check can judge.
+Run the repo's mechanical checks first (the structure, lint or type command its `AGENTS.md` names) and fix what they report. A line that truly needs an exception gets an inline suppression with its reason; a per-file ignore, config override, allowlist or baseline in the diff is a finding. This review covers what no check can judge.
 
 ## Steps
 

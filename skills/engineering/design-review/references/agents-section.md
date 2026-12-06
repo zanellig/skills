@@ -44,7 +44,9 @@ When the code you touch shows a red flag:
   refactor proposal and record it in <DEBT>.
 
 A refactor lands as its own commit or PR before the feature that needs it.
-Run the `design-review` skill on your diff before you open a PR. For a new
+Fix what the repo's checks report. When a line truly needs an exception,
+suppress it inline at that line with its reason; config only selects rules
+and names generated, vendored and build files. Run the `design-review` skill on your diff before you open a PR. For a new
 interface, use `codebase-design` and design it twice; for a pattern the whole
 project will follow, use `grill-architecture`.
 ```

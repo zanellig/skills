@@ -20,7 +20,7 @@ The same pricing page lists identical Standard rates for both Astra checkpoints 
 
 ## Quality and time
 
-Artificial Analysis publishes the Intelligence Index and minutes per index task for each family linked below. Each cell gives **score / minutes**. A dash means the source did not report a time or the setting was absent. Times reflect API measurements across a mix of tasks. The score includes coding alongside other domains and does not measure success in a particular repository.
+The linked Artificial Analysis pages report Intelligence Index v5.0.2 scores and minutes per index task. Each cell gives **score / minutes**. A dash means the source did not report a time or the setting was absent. Times reflect API measurements across a mix of tasks. The score includes coding alongside other domains and does not measure success in a particular repository.
 
 | Checkpoint | low | medium | high | xhigh | max | persistent |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -38,4 +38,4 @@ Among timed settings, keep a row on the time frontier if no faster setting score
 1. Check the target catalog and runner for exact model IDs and supported efforts. Keep earlier checkpoints only when needed to interpret a change.
 2. Check the plan, window, speed and local or cloud scope on the pricing page. Verify any usage announcement against its named baseline. Record separately billed rates only when they help explain a distinction.
 3. Read each linked family page for scores and times under the same index version. Recompute the time frontier, excluding missing times. Keep unknown values explicit.
-4. Compare representative tasks at the same speed and quality threshold when usage records are available. Include retries and record uncertainty from shared windows. Update the date, tables and affected picks together.
+4. Compare representative tasks at the same speed and quality threshold when usage records are available. Include retries and record uncertainty from shared windows. Update the date, index version, tables and affected picks together.

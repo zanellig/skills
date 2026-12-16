@@ -24,7 +24,7 @@ Note when the pinned release was published. If the user has set a minimum releas
 
 Different model families find different issues, and a near-bare brief draws out more findings than a checklist does. Start both at once:
 
-- **OpenAI:** the family and effort `openai-model-choice` gives for auditing untrusted code, at the newest checkpoint it resolves.
+- **OpenAI:** an OpenAI model at `high` reasoning effort.
 - **DeepSeek:** the newest Flash model the harness offers, at its `high` variant.
 
 Give each a new, empty directory of its own (`mktemp -d`) and this brief, filled in from step 1 and nothing else, so the two audits stay independent:

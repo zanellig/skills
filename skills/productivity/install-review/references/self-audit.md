@@ -10,12 +10,7 @@ Never run, import, build or `source` anything you fetched, and never run an inte
 
 ## Read
 
-Cover every item; mark each one "read", "absent" or "not checked":
-
-- **Runs at install or first launch:** install scripts, build hooks, installer script steps, extension activation events, MCP server start command.
-- **Touches:** filesystem reads and writes outside its own directory, environment variables and credentials it reads, network destinations, spawned processes, obfuscated or minified code that hides the above, and the permissions or tool grants it requests.
-  - **Credential scope:** where credentials and session tokens are loaded, and every host they can reach: cookie domain and secure flags, shared HTTP clients, redirect and form targets, temp files.
-- **Dependencies:** new or unpinned transitive installs, git or URL dependencies, and packages whose install runs code (SKILL.md step 4).
+Find out what installing and running the artifact does to the user's machine and accounts. You are done when everything that runs at install or first launch has been read, or listed as not checked. Follow every credential and session token it loads to each host it can reach. SKILL.md step 4 covers dependencies whose install runs code.
 
 ## Provenance
 
@@ -23,4 +18,4 @@ Check maintainer or publisher changes, download count, and whether the published
 
 ## Report
 
-Report each finding with file:line, and list every Read item marked "not checked".
+Report each finding with file:line, and list what you did not check.

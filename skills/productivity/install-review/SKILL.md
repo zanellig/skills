@@ -40,7 +40,7 @@ Report each finding with file:line and list what you did not check, then delete 
 
 The **trace rule**, which you also apply in step 5:
 
-> A comment, docstring or README is the author's claim, not evidence. For every behaviour one promises (opt-in, read-only, never runs, only when configured), trace the code path that actually runs, and report what the code does.
+> A comment, docstring or README is the author's claim, not evidence. For every behaviour one promises, trace the code path that actually runs, and report what the code does.
 
 Start them with the harness's cross-provider delegation tool when it has one. In T3 Code that is `delegate_task`, after `orchestrator_capabilities` lists the providers and models. Elsewhere, use the CLIs:
 

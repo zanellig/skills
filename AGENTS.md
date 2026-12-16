@@ -2,6 +2,8 @@
 
 Each skill installs **standalone**: a user may add one skill alone, beside skills from other authors, on any machine. This repo is a set of separate skills, not a framework or plugin whose parts rely on each other. A skill works from its own folder, and the model reaches it through its description.
 
+These rules cover skills written here. A vendored skill (the README's License section lists them) keeps its upstream text, and an edit you make to one follows these rules.
+
 When you write or edit a skill:
 
 - **Skills may work together, never depend on each other.** A skill may mention another or hand work to it, as long as every step still works when that skill is missing. For a new skill, prefer leaving others out: state what the step needs ("choose a model for this task"), and the harness's list of installed skills lets the model reach a matching one through its own trigger.

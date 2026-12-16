@@ -13,6 +13,8 @@ The goal is the entire spec implemented on a single **integration branch**, with
 
 The tickets are not a list of steps. They are a **task graph** with blocking relationships between them. This means there is always a **frontier** of tickets which are ready to be grabbed.
 
+You are the **lead**. Implementers working at the same time cannot see each other's code, so each one would write its own copy of any helper or module they both need. You prevent that: you decide where each ticket's code lives before anyone starts, you run tickets at the same time only when they live in different modules, and you merge nothing that breaks the repo's structure.
+
 Start every subagent with a fresh context window.
 
 Communication to and from subagents should be sparse. Communicate primarily through **context pointers**: to the spec, tickets, research notes, and previous commits. Don't duplicate information already available via pointers.
@@ -23,21 +25,24 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 
 1. Read the spec and tickets to understand the task graph.
 
-2. (optional) Use an **exploration subagent** to conduct any exploration required by the tickets - relevant codebase files or external documentation. Ensure the exploration subagent can save files - it should save its markdown notes in a directory outside the repo, accessible by all future subagents. This lets **implementer subagents** focus on implementation rather than exploration.
+2. **Place every ticket.** Write a **placement table**: one row per ticket with its **home** (the module that owns the knowledge it changes, from the repo's code map when it has one) and the interfaces it adds or changes. When two tickets need the same new interface, helper or module, add a prefactor ticket that creates it and blocks both. Done when every ticket has a home and no two rows add the same thing. Read the repo's `AGENTS.md` for its structure checks: when it has no duplicate-code check, set **one at a time**, and run the frontier one ticket at a time throughout.
 
-3. Create the integration branch. If the issue tracker closes work through PRs, or the user asks for one, open a draft PR after the first merge in step 5 (a branch with no commits ahead of main can't open one), marked as closing the spec and tickets.
+3. (optional) Use an **exploration subagent** to conduct any exploration required by the tickets - relevant codebase files or external documentation. Ensure the exploration subagent can save files - it should save its markdown notes in a directory outside the repo, accessible by all future subagents. This lets **implementer subagents** focus on implementation rather than exploration.
 
-4. Use a fresh **implementer subagent** for each ticket, each in its own worktree on its own branch. Each implementer subagent:
+4. Create the integration branch. If the issue tracker closes work through PRs, or the user asks for one, open a draft PR after the first merge in step 6 (a branch with no commits ahead of main can't open one), marked as closing the spec and tickets. Put the placement table in its body.
+
+5. Use a fresh **implementer subagent** for each ticket, each in its own worktree on its own branch, with a pointer to its placement row. Each implementer subagent:
    - confirms its worktree is based on the integration branch before starting, and resets onto it if not;
    - builds the ticket test-first: a failing test for each behaviour, then the code that passes it;
-   - merges the integration branch tip into its own branch before reporting done
+   - keeps its code in the home its row names, and stops to report back when the ticket needs a home or interface the row lacks;
+   - merges the integration branch tip into its own branch before reporting done, and reports a design note (_Home_, _Reuse_, _Interface_, _Debt_) as the `design-review` skill defines it
 
-5. Once an **implementer subagent** completes, merge its work to the integration branch with a **merger subagent**.
+6. Once an **implementer subagent** completes, hand its branch to a **merger subagent**. The merger runs the repo's structure checks and the `design-review` skill on the branch against the integration tip, and merges only when both pass. A finding goes back to a fresh implementer for that ticket, with the finding as its brief; the ticket stays off the integration branch until it passes.
 
-6. If this changes the **frontier** of available tickets, kick off more **implementer subagents** to work on the new tickets. This allows for maximum concurrency.
+7. If this changes the **frontier** of available tickets, kick off more **implementer subagents** for the new tickets. Start a ticket alongside the running ones only when its home differs from every running ticket's home; a ticket that shares a home waits for that ticket's merge, so it starts from the merged code.
 
-7. Once all tickets are complete, call the Skill tool with `code-review` on the integration branch. Fix all issues raised by the code review in a single fresh **implementer subagent**.
+8. Once all tickets are complete, run the `design-review` skill on the whole integration branch against its base, then call the Skill tool with `code-review` on it. Fix all issues raised by both reviews in a single fresh **implementer subagent**.
 
-8. If a draft PR exists, mark it ready for review. Otherwise, resolve each ticket the way the issue tracker closes work, and report the integration branch.
+9. If a draft PR exists, mark it ready for review. Otherwise, resolve each ticket the way the issue tracker closes work, and report the integration branch.
 
-9. Clean up all **implementer subagent** worktrees.
+10. Clean up all **implementer subagent** worktrees.

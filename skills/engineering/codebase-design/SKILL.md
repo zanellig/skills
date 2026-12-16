@@ -64,6 +64,7 @@ When designing an interface, ask:
 - **The deletion test.** Imagine deleting the module. If complexity vanishes, it was a pass-through. If complexity reappears across N callers, it was earning its keep.
 - **The interface is the test surface.** Callers and tests cross the same seam. If you want to test *past* the interface, the module is probably the wrong shape.
 - **One adapter means a hypothetical seam. Two adapters means a real one.** Don't introduce a seam unless something actually varies across it.
+- **Information hiding needs no second adapter.** A module that hides a design decision likely to change (a storage layout, a protocol, a rule) earns its place with one implementation. The two-adapter rule decides only whether its interface becomes a swappable port.
 
 ## Relationships
 
@@ -75,7 +76,7 @@ When designing an interface, ask:
 
 ## Rejected framings
 
-- **Depth as ratio of implementation-lines to interface-lines** (Ousterhout): rewards padding the implementation. We use depth-as-leverage instead.
+- **Depth as a ratio of implementation lines to interface lines**: rewards padding the implementation. Ousterhout's depth weighs the functionality a module provides against the cost of learning its interface, which is what **leverage** measures here.
 - **"Interface" as the TypeScript `interface` keyword or a class's public methods**: too narrow: interface here includes every fact a caller must know.
 - **"Boundary"**: overloaded with DDD's bounded context. Say **seam** or **interface**.
 

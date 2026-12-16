@@ -1,51 +1,70 @@
 ---
 name: install-review
-description: "Vet a package, editor extension, MCP server, agent skill, plugin or install script before it is installed, and report a verdict without installing it. Use when asked \"is this safe to install\", to review before installing, or to audit a package, extension, MCP server or skill."
+description: "Audit or vet a PyPI, npm or other package, editor extension, MCP server, agent skill, plugin or install script before it is installed, and report a verdict without installing it. Use when asked \"is this safe to install\", to review before installing, or to audit a package, extension, MCP server or skill."
 license: MIT
 ---
 
 # Install review
 
-Read an artifact's code and provenance without running it, then give a verdict. The review is read-only: it reports and stops, and installing needs a separate yes from the user.
+Pin an artifact, have two auditors from different model families read its code without running it, then merge their findings into a verdict. The review is read-only: it reports and stops, and installing needs a separate yes from the user.
+
+If you were given the auditor brief from step 3, you are an auditor: follow [references/self-audit.md](references/self-audit.md), then report as that brief asks.
 
 ## 1. Pin
 
 Name the artifact by exact version, plus the commit or checksum when the registry shows one. Resolve "latest" now. The verdict covers only this pin.
 
-## 2. Fetch
+When a release ships several files (a wheel per platform, a binary per OS), pin the one the installer would pick for the target, with its checksum.
 
-Download into a new, empty `mktemp -d` directory and keep it the only thing you write there. Use the fetch-only form of the tool:
+## 2. Release age
 
-- npm: `npm pack <name>@<version> --ignore-scripts`
-- Python: in `https://pypi.org/pypi/<name>/<version>/json`, take the `urls` entry pip would install (the `bdist_wheel` whose tags fit the target, else the `sdist`), then `curl -o` its `url` and check `digests.sha256`. pip prepares an sdist's metadata, which runs its build code; a wheel is a zip you can unzip safely. Make one condition of the verdict: install that file by path with its hash pinned (`./<file> --hash=sha256:<digest>` in a requirements file, plus a pinned, hashed line for every dependency, since `--require-hashes` refuses any requirement without one; then `pip install --require-hashes -r requirements.txt`)
-- Git source (skills, MCP servers, PKGBUILD, install scripts): `git clone --depth 1 --branch <tag> <url>`, or with no tag `git init`, then `git fetch --depth 1 <url> <commit>` and `git checkout FETCH_HEAD`; confirm `git rev-parse HEAD` is the pinned commit
-- Extension: download the `.vsix` and unzip it
-- Shell installer: `curl -o` the script, then read it
+Note when the pinned release was published. If the user has set a minimum release age in any package manager's config, at project or user level, compare against it: a release newer than the limit is **too new**, so report it and name the newest version that passes.
 
-Never run, import, build or `source` anything you fetched, and never run an interpreter from inside the directory. Delete the directory at the end, also when the review fails.
+## 3. Start two auditors
 
-## 3. Read
+Different model families find different issues, and a near-bare brief draws out more findings than a checklist does. Start both at once:
 
-Cover every item; mark each one "read", "absent" or "not checked":
+- **OpenAI:** an OpenAI model at `high` reasoning effort.
+- **DeepSeek:** the newest Flash model the harness offers, at its `high` variant.
 
-- **Runs at install or first launch:** lifecycle scripts (`preinstall`, `postinstall`, `prepare`), `setup.py`, build hooks, PKGBUILD, shell installer steps, extension activation events, MCP server start command.
-- **Touches:** filesystem reads and writes outside its own directory, environment variables and credentials it reads, network destinations, spawned processes, obfuscated or minified code that hides the above, and the permissions or tool grants it requests.
-- **Dependencies:** new or unpinned transitive installs, and git or URL dependencies.
+Give each a new, empty temporary directory of its own and this brief, filled in from step 1 and nothing else, so the two audits stay independent:
 
-## 4. Provenance
+```text
+Audit <artifact> for safety before I install it. Pin: <the pin from step 1>.
+Use only this brief, <dir> (a new, empty directory for your work) and public sources about the artifact.
+Never run, import, build or install anything you fetch.
+<the trace rule, verbatim>
+Do the audit yourself: start no agents or delegates, and don't load the install-review skill.
+Report each finding with file:line and list what you did not check, then delete everything you downloaded.
+```
 
-Check release age, maintainer or publisher changes, download count, and whether the published artifact matches its source repo at the tagged commit (diff the packed tarball against the clone). A mismatch, a missing repo or a fresh maintainer change is evidence against.
+The **trace rule**, which you also apply in step 5:
 
-## 5. Release-age limit
+> A comment, docstring or README is the author's claim, not evidence. For every behaviour one promises, trace the code path that actually runs, and report what the code does.
 
-The user's minimum release age lives in their bunfig: `./bunfig.toml` in the project, else `~/.bunfig.toml` (or `$XDG_CONFIG_HOME/.bunfig.toml`). Read `install.minimumReleaseAge` (seconds) from it and do not hard-code a number. If it is unset everywhere, say so and skip this step.
+Start them with the harness's cross-provider delegation tool when it has one. In T3 Code that is `delegate_task`, after `orchestrator_capabilities` lists the providers and models. Elsewhere, use the CLIs:
 
-Apply the same age to the package manager the install will use, in its own unit and setting (pnpm `minimumReleaseAge`, uv `exclude-newer`, npm `--before`). Compare the pinned release's publish time with the limit. A release newer than the limit is **too new**: report it, and name the newest version that passes.
+- OpenAI: `codex exec -m <model> -c model_reasoning_effort=<effort> -C <dir> --skip-git-repo-check "<brief>"`
+- DeepSeek: `opencode run` started in `<dir>`, with the model and variant flags `opencode run --help` lists.
+
+An auditor can't start when the harness doesn't offer its model, its launch fails, or it ends without a report. If one can't start, say so and continue with the other. If neither can, audit it yourself as [references/self-audit.md](references/self-audit.md) says, then continue at step 4.
+
+## 4. While the auditors run
+
+**Install-time code.** Walk every dependency the install would resolve, transitive ones included, through registry metadata and without running the installer, and note the version of each. Name each one whose install runs code: an install script or build step, or a build from source because no prebuilt file fits the target. A checksum or lockfile pin fixes which bytes install, not whether they run code, so pinned dependencies count too. Put a dependency whose metadata you can't read under Not checked.
+
+**Provenance.** Check maintainer or publisher changes, download count, and whether the published artifact matches its source repo at the tagged commit: fetch both into a new, empty temporary directory with a download that runs nothing, and diff them. A mismatch, a missing repo or a fresh maintainer change is evidence against.
+
+## 5. Merge
+
+When the reports are back, compare them. Where the auditors disagree, or one reports something the other missed, check that point in the code yourself and decide it. Fetch the pinned artifact into a new, empty temporary directory with a download that runs nothing, read it without running, importing or building anything, and apply the trace rule.
 
 ## 6. Report, then stop
 
-- **Verdict**, one line: `install`, `install with conditions` (list them), or `don't install`.
-- **Evidence:** the findings behind it, each with a file and line.
-- **Not checked:** every step 3 item marked "not checked", plus anything you could not verify (closed-source binaries, network behaviour you did not observe).
+Start with the auditors that ran, by model and effort, or "single, self-run audit".
 
-Then wait for the user's yes.
+- **Verdict**, one line: `install`, `install with conditions` (list them, the first being to install exactly the pin from step 1, with every dependency locked to the version step 4 walked), or `don't install`.
+- **Evidence:** the findings behind it, each with its file and line (or the registry metadata, for step 4's) and who found it: an auditor, both, or you.
+- **Not checked:** what the auditors listed as not checked, less what the other auditor or step 5 covered, plus anything you could not verify (closed-source binaries, network behaviour you did not observe).
+
+Delete every directory you and the auditors used, then wait for the user's yes.

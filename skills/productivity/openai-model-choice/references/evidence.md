@@ -33,6 +33,10 @@ Among timed settings, keep a row on the time frontier if no faster setting score
 
 [OpenAI's model guide](https://learn.chatgpt.com/docs/models) suggests Sol for everyday work and Astra for demanding tasks. The Plus recommendation gives more weight to the measured time advantage and the updated included usage ranges. OpenAI describes Persistent as a mode for autonomous multi-stage work. There is no comparable Ultra row in these tables.
 
+## Task measurements
+
+A benchmark on 2026-12-15 ran 25 audits of one PyPI package, one run per configuration, and scored each against six known issues. A Sol-family model at `high`, given a bare prompt, found 4 of the 6 with no errors, the best result, and sets the audit row. A single package and single runs make this provisional: repeat the comparison when a Sol or Astra checkpoint changes.
+
 ## Refresh steps
 
 1. Check the target catalog and runner for exact model IDs and supported efforts. Keep earlier checkpoints only when needed to interpret a change.

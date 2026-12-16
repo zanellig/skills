@@ -20,6 +20,7 @@ For everyday engineering on ChatGPT Plus, start with Astra at `medium`. The incl
 | A quick first pass when someone is waiting | Astra | `low` |
 | Everyday engineering, open-ended writing or planning | Astra | `medium` |
 | Debugging across services, reviewing architecture or testing edge cases | Astra | `high` |
+| Auditing untrusted code for safety before it is installed | Sol | `high` |
 | A difficult decision with conflicting evidence or a deliverable with exacting requirements | Astra | `xhigh` |
 
 Use Sol at `medium` for everyday work when Astra is unavailable or when comparable runs show Sol meets the quality bar with less included usage or delay. On other plans, check the plan's own limits before applying the Plus tradeoff.

@@ -27,7 +27,7 @@ Different model families find different issues, and a near-bare brief draws out 
 - **OpenAI:** an OpenAI model at `high` reasoning effort.
 - **DeepSeek:** the newest Flash model the harness offers, at its `high` variant.
 
-Give each a new, empty directory of its own (`mktemp -d`) and this brief, filled in from step 1 and nothing else, so the two audits stay independent:
+Give each a new, empty temporary directory of its own and this brief, filled in from step 1 and nothing else, so the two audits stay independent:
 
 ```text
 Audit <artifact> for safety before I install it. Pin: <the pin from step 1>.
@@ -55,7 +55,7 @@ While the auditors run, walk every dependency the install would resolve, transit
 
 ## 5. Merge
 
-When the reports are back, compare them. Where the auditors disagree, or one reports something the other missed, check that point in the code yourself and decide it. Fetch the pinned artifact into a new `mktemp -d` directory with a download that runs nothing, read it without running, importing or building anything, and apply the trace rule.
+When the reports are back, compare them. Where the auditors disagree, or one reports something the other missed, check that point in the code yourself and decide it. Fetch the pinned artifact into a new, empty temporary directory with a download that runs nothing, read it without running, importing or building anything, and apply the trace rule.
 
 ## 6. Report, then stop
 

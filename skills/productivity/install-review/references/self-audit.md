@@ -4,7 +4,7 @@ The steps for a single auditor: an auditor whose brief led here, or the orchestr
 
 ## Fetch
 
-Download into a new, empty `mktemp -d` directory and keep it the only thing you write there. Fetch the pinned files directly, with a download that runs nothing: some package managers' download commands run the package's build code. Check the file against the pin's checksum, or confirm the checked-out commit is the pinned one.
+Download into a new, empty temporary directory and keep it the only thing you write there. Fetch the pinned files directly, with a download that runs nothing: some package managers' download commands run the package's build code. Check the file against the pin's checksum, or confirm the checked-out commit is the pinned one.
 
 Never run, import, build or `source` anything you fetched, and never run an interpreter from inside the directory. Delete the directory at the end, also when the review fails.
 

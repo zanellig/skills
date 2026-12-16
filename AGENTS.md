@@ -2,7 +2,7 @@
 
 Each skill installs **standalone**: a user may add one skill alone, beside skills from other authors, on any machine. This repo is a set of separate skills, not a framework or plugin whose parts rely on each other. A skill works from its own folder, and the model reaches it through its description.
 
-These rules cover skills written here. A vendored skill (the README's License section lists them) keeps its upstream text, and an edit you make to one follows these rules.
+These rules cover skills written here. A vendored skill keeps its upstream text, and an edit you make to one follows these rules.
 
 When you write or edit a skill:
 

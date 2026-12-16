@@ -16,11 +16,9 @@ Name the artifact by exact version, plus the commit or checksum when the registr
 
 When a release ships several files (a wheel per platform, a binary per OS), pin the one the installer would pick for the target, with its checksum.
 
-## 2. Release-age limit
+## 2. Release age
 
-The user's minimum release age lives in their bunfig: `./bunfig.toml` in the project, else `~/.bunfig.toml` (or `$XDG_CONFIG_HOME/.bunfig.toml`). Read `install.minimumReleaseAge` (seconds) from it and do not hard-code a number. If it is unset everywhere, say so and skip this step.
-
-Apply the same age to the package manager the install will use, in its own unit and setting (pnpm `minimumReleaseAge`, uv `exclude-newer`, npm `--before`). Compare the pinned release's publish time with the limit. A release newer than the limit is **too new**: report it, and name the newest version that passes.
+Note when the pinned release was published. If the user has set a minimum release age in any package manager's config, at project or user level, compare against it: a release newer than the limit is **too new**, so report it and name the newest version that passes.
 
 ## 3. Start two auditors
 
@@ -53,11 +51,11 @@ An auditor can't start when the harness doesn't offer its model, its launch fail
 
 ## 4. Install-time code
 
-While the auditors run, walk every dependency the install would resolve, transitive ones included, through registry metadata and without running the installer. Name each one whose install runs code: an install script or build step (npm `postinstall`, Rust `build.rs`), or a build from source because no prebuilt file fits the target (a Python package with no matching wheel). A checksum or lockfile pin fixes which bytes install, not whether they run code, so pinned dependencies count too. Put a dependency whose metadata you can't read under Not checked.
+While the auditors run, walk every dependency the install would resolve, transitive ones included, through registry metadata and without running the installer. Name each one whose install runs code: an install script or build step, or a build from source because no prebuilt file fits the target. A checksum or lockfile pin fixes which bytes install, not whether they run code, so pinned dependencies count too. Put a dependency whose metadata you can't read under Not checked.
 
 ## 5. Merge
 
-When the reports are back, compare them. Where the auditors disagree, or one reports something the other missed, check that point in the code yourself and decide it. Fetch the pinned artifact into a new `mktemp -d` directory with `curl`, `npm pack --ignore-scripts` or `git clone`, read it without running, importing or building anything, and apply the trace rule.
+When the reports are back, compare them. Where the auditors disagree, or one reports something the other missed, check that point in the code yourself and decide it. Fetch the pinned artifact into a new `mktemp -d` directory with a download that runs nothing, read it without running, importing or building anything, and apply the trace rule.
 
 ## 6. Report, then stop
 

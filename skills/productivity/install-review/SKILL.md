@@ -14,7 +14,7 @@ If you were given the auditor brief from step 3, you are an auditor: follow [ref
 
 Name the artifact by exact version, plus the commit or checksum when the registry shows one. Resolve "latest" now. The verdict covers only this pin.
 
-For Python, pin the file pip would install: in `https://pypi.org/pypi/<name>/<version>/json`, the `urls` entry that is the `bdist_wheel` whose tags fit the target, else the `sdist`, with its `digests.sha256`.
+When a release ships several files (a wheel per platform, a binary per OS), pin the one the installer would pick for the target, with its checksum.
 
 ## 2. Release-age limit
 
@@ -51,12 +51,9 @@ Start them with the harness's cross-provider delegation tool when it has one. In
 
 An auditor can't start when the harness doesn't offer its model, its launch fails, or it ends without a report. If one can't start, say so and continue with the other. If neither can, audit it yourself as [references/self-audit.md](references/self-audit.md) says, then continue at step 4.
 
-## 4. Python install conditions
+## 4. Install-time code
 
-For a Python artifact, settle these while the auditors run:
-
-- Install the pinned file by path with its hash pinned: `./<file> --hash=sha256:<digest>` in a requirements file, plus a pinned, hashed line for every dependency, since `--require-hashes` refuses any requirement without one; then `pip install --require-hashes -r requirements.txt`.
-- Name every package that builds from source. Walk the dependencies that would be installed through each package's JSON (`info.requires_dist`, at the version pip would pick), without running pip, and check each one's `urls` as in step 1. A package without a wheel that fits, an sdist pin included, builds from source at install, so its build code runs; a hashed line does not stop that. A missing `requires_dist` means unknown, not none: list that package's dependencies as not checked.
+While the auditors run, walk every dependency the install would resolve, transitive ones included, through registry metadata and without running the installer. Name each one whose install runs code: an install script or build step (npm `postinstall`, Rust `build.rs`), or a build from source because no prebuilt file fits the target (a Python package with no matching wheel). A checksum or lockfile pin fixes which bytes install, not whether they run code, so pinned dependencies count too. Put a dependency whose metadata you can't read under Not checked.
 
 ## 5. Merge
 
@@ -66,8 +63,8 @@ When the reports are back, compare them. Where the auditors disagree, or one rep
 
 Start with the auditors that ran, by model and effort, or "single, self-run audit".
 
-- **Verdict**, one line: `install`, `install with conditions` (list them, with step 4's for Python), or `don't install`.
-- **Evidence:** the findings behind it, each with a file and line and who found it: an auditor, both, or you in step 5.
+- **Verdict**, one line: `install`, `install with conditions` (list them, the first being to install exactly the pin from step 1), or `don't install`.
+- **Evidence:** the findings behind it, each with its file and line (or the registry metadata, for step 4's) and who found it: an auditor, both, or you.
 - **Not checked:** what the auditors listed as not checked, less what the other auditor or step 5 covered, plus anything you could not verify (closed-source binaries, network behaviour you did not observe).
 
 Delete every directory you and the auditors used, then wait for the user's yes.

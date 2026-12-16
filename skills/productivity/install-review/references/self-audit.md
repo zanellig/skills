@@ -12,10 +12,6 @@ Never run, import, build or `source` anything you fetched, and never run an inte
 
 Find out what installing and running the artifact does to the user's machine and accounts. You are done when everything that runs at install or first launch has been read, or listed as not checked. Follow every credential and session token it loads to each host it can reach. SKILL.md step 4 covers dependencies whose install runs code.
 
-## Provenance
-
-Check maintainer or publisher changes, download count, and whether the published artifact matches its source repo at the tagged commit (diff the published files against the repo at that commit). A mismatch, a missing repo or a fresh maintainer change is evidence against.
-
 ## Report
 
 Report each finding with file:line, and list what you did not check.

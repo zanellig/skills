@@ -49,9 +49,11 @@ Start them with the harness's cross-provider delegation tool when it has one. In
 
 An auditor can't start when the harness doesn't offer its model, its launch fails, or it ends without a report. If one can't start, say so and continue with the other. If neither can, audit it yourself as [references/self-audit.md](references/self-audit.md) says, then continue at step 4.
 
-## 4. Install-time code
+## 4. While the auditors run
 
-While the auditors run, walk every dependency the install would resolve, transitive ones included, through registry metadata and without running the installer. Name each one whose install runs code: an install script or build step, or a build from source because no prebuilt file fits the target. A checksum or lockfile pin fixes which bytes install, not whether they run code, so pinned dependencies count too. Put a dependency whose metadata you can't read under Not checked.
+**Install-time code.** Walk every dependency the install would resolve, transitive ones included, through registry metadata and without running the installer, and note the version of each. Name each one whose install runs code: an install script or build step, or a build from source because no prebuilt file fits the target. A checksum or lockfile pin fixes which bytes install, not whether they run code, so pinned dependencies count too. Put a dependency whose metadata you can't read under Not checked.
+
+**Provenance.** Check maintainer or publisher changes, download count, and whether the published artifact matches its source repo at the tagged commit: fetch both into a new, empty temporary directory with a download that runs nothing, and diff them. A mismatch, a missing repo or a fresh maintainer change is evidence against.
 
 ## 5. Merge
 
@@ -61,7 +63,7 @@ When the reports are back, compare them. Where the auditors disagree, or one rep
 
 Start with the auditors that ran, by model and effort, or "single, self-run audit".
 
-- **Verdict**, one line: `install`, `install with conditions` (list them, the first being to install exactly the pin from step 1), or `don't install`.
+- **Verdict**, one line: `install`, `install with conditions` (list them, the first being to install exactly the pin from step 1, with every dependency locked to the version step 4 walked), or `don't install`.
 - **Evidence:** the findings behind it, each with its file and line (or the registry metadata, for step 4's) and who found it: an auditor, both, or you.
 - **Not checked:** what the auditors listed as not checked, less what the other auditor or step 5 covered, plus anything you could not verify (closed-source binaries, network behaviour you did not observe).
 

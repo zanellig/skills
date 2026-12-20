@@ -6,7 +6,7 @@ license: MIT
 
 Call the Skill tool for "grilling", "domain-modeling" and "codebase-design". Run the session as grilling describes; this skill adds architecture branches to the design tree and a rule for consultations.
 
-`grilling` ships in this repo; `domain-modeling` and `codebase-design` come from `mattpocock/skills`. If any is missing, stop and give the user the install command: `bunx skills add zanellig/skills --skill grilling` or `bunx skills add mattpocock/skills --skill domain-modeling --skill codebase-design`.
+`grilling`, `domain-modeling` and `codebase-design` come from `zanellig/skills`. If any is missing, stop and give the user the install command: `bunx skills add zanellig/skills --skill grilling --skill domain-modeling --skill codebase-design`.
 
 ## Before the first round
 

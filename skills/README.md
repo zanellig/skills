@@ -6,6 +6,7 @@
 
 - **[codebase-design](./engineering/codebase-design/SKILL.md)** — Shared vocabulary for designing deep modules.
 - **[diagnosing-bugs](./engineering/diagnosing-bugs/SKILL.md)** — Diagnosis loop for hard bugs and performance regressions.
+- **[domain-modeling](./engineering/domain-modeling/SKILL.md)** — Build and sharpen a project's domain model.
 - **[implement-spec](./engineering/implement-spec/SKILL.md)** — Implement the result of /to-spec and /to-tickets in code.
 - **[python-development](./engineering/python-development/SKILL.md)** — Python toolchain with uv, Ruff, basedpyright, pytest, and pydantic-settings.
 - **[research](./engineering/research/SKILL.md)** — Investigate a question against high-trust primary sources and capture the findings as a Markdown file in the repo.

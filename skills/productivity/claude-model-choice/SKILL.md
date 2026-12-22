@@ -27,32 +27,32 @@ Grilling a plan, free-hand or unscoped work, and creative work depend on that br
 
 ## Picks
 
-Each row sits on the Artificial Analysis frontier for its pool: within Fable, or within the other three models, no setting scores higher for less. Index is the Intelligence Index score, Cost is dollars per index task at API prices, and Minutes is time per index task. Read Cost and Minutes as ratios between rows.
+The Haiku, Sonnet and Opus rows sit on the Artificial Analysis cost frontier: no setting of any Claude model scores higher for less. Index is the Intelligence Index score, Cost is dollars per index task at API prices, and Minutes is time per index task. Read Cost and Minutes as ratios between rows.
 
 | Work | `model` | `effort` | Index | Cost | Minutes |
 | --- | --- | --- | --- | --- | --- |
-| Find files, search code, run a command and report | `haiku` | `medium` | 25 | \$0.09 | 4.0 |
-| Read logs or docs, then summarize, classify or extract | `haiku` | `xhigh` | 35 | \$0.25 | 9.6 |
-| Scoped code against a clear spec, or a repeated agent task | `sonnet` | `high` | 42 | \$1.64 | 7.0 |
-| Everyday engineering, debugging, review, computer use | `opus` | `medium` | 48 | \$2.45 | 7.2 |
-| The same, where edge cases or verification decide the result | `opus` | `high` | 52 | \$3.46 | 9.5 |
-| A hard problem you want kept off the Fable half | `opus` | `xhigh` | 57 | \$6.05 | 15.8 |
-| Architecture, a major refactor or migration, deep research, a long unattended run | `fable` | `medium` | 56 | \$3.80 | 7.7 |
-| The same, after `medium` falls short | `fable` | `high` | 62 | \$9.08 | 16.8 |
+| Find files, run a command and report | `haiku` | `low` | 17 | \$0.18 | 2.9 |
+| Search code, read logs or docs, then summarize, classify or extract | `sonnet` | `low` | 46 | \$0.56 | 2.7 |
+| Scoped code against a clear spec, or a repeated agent task | `sonnet` | `medium` | 49 | \$0.74 | 3.4 |
+| Scoped code that `sonnet` at `medium` gets wrong, or a judgment someone is waiting on | `opus` | `low` | 59 | \$1.44 | 4.2 |
+| Everyday engineering, debugging, review, computer use | `opus` | `medium` | 59 | \$1.62 | 4.6 |
+| The same, where edge cases or verification decide the result. Architecture, a major refactor or migration | `opus` | `high` | 61 | \$2.20 | 5.7 |
+| The same, after `high` falls short | `opus` | `xhigh` | 62 | \$3.48 | 8.8 |
+| Leading a large team of agents, days of unattended work, multistep deep research | `fable` | `medium` | 54 | \$4.61 | 8.6 |
+| The same, after `medium` falls short | `fable` | `high` | 58 | \$11.00 | 18.7 |
+
+The Fable rows are there on Anthropic's advice, against the index: both lose to `opus` at `low` on score, cost and time. Index tasks average minutes, so they do not test the long runs Anthropic picks Fable for.
 
 Pass both `model` and `effort` on the call. A subagent on a different model from yours ignores the session's effort and runs at that model's default.
 
-Two picks sit off the cost frontier and earn their place another way:
-
-- When someone is waiting on the reply, use `sonnet` at `low` (26, \$0.51, 2.5 minutes) or `opus` at `low` (35, \$0.98, 3.0 minutes). Haiku reaches the same scores for less, but takes about three times as long.
-- For a short second opinion, `fable` at `low` (54, \$3.10, 6.2 minutes) beats `opus` at `high` on score, cost and time. It still spends the Fable half.
+The table assumes that `opus` and `sonnet` mean version 5.6, which needs Claude Code 2.1.354 or later. A subagent of your own family runs your version, so from an Opus 5.5 session `opus` is Opus 5.5 and these rows do not describe it.
 
 ## Settings that lose
 
-- `sonnet` at `xhigh` or `max`, and `fable` at `xhigh`. Another setting scores at least as high for less cost and less time.
-- `opus` at `max` (59, \$10.04, 25.2 minutes) loses to `fable` at `high` on all three. Use it only when the Fable half is spent and `opus` at `xhigh` fell short.
-- `fable` at `max` (65, \$26.54, 46.7 minutes) adds three points for about three times the cost of `high`. Use it only when the user asks for it.
-- `haiku` at `max` adds one point over `xhigh` for half again the wait.
+- `haiku` at `medium` or above. `sonnet` at `low` scores 46 against 34 for Haiku's best, in about half the time of `haiku` at `medium` (22, \$0.46, 5.1 minutes) for 20% more cost. From `high` up, Haiku also costs more than `sonnet` at `low`.
+- `sonnet` at `high` (54, \$1.42, 5.9 minutes). `opus` at `low` scores five points more in less time for about the same cost. `sonnet` at `xhigh` or `max` loses to an Opus setting on all three.
+- `fable` at `low`, `xhigh` or `max`. An Opus setting scores at least as high for less cost and less time. `fable` at `max` (62, \$32.63, 51.3 minutes) costs about nine times `opus` at `xhigh` for the same score.
+- `opus` at `max` (65, \$11.56, 26.1 minutes) has the top score, three points over `xhigh` for about three times the cost and time. Use it when `xhigh` fell short or the user asks for it.
 
 ## When a pick falls short
 
@@ -60,11 +60,11 @@ Work through Anthropic's order, one step at a time:
 
 1. Give the agent a way to check its own work: a test, a build, a script.
 2. Raise effort to the next row for that model. Effort buys verification and edge cases.
-3. Move up a model and start it at a lower effort. A wrong approach needs the bigger model, and more effort will not supply it.
+3. Move up a model and start it at a lower effort. A wrong approach needs the bigger model, and more effort will not supply it. From Opus, try `xhigh` before Fable: Anthropic moves to Fable only when that falls short, and the index scores Fable lower.
 
 ## Briefing
 
-Give Haiku work where a wrong answer is cheap to spot. Send code edits to Sonnet or above, and keep judgment calls with the lead.
+Give Haiku short work where a wrong answer is cheap to spot. Its price is five times higher on prompts over 100,000 tokens, so a long agent loop erases its advantage. Send code edits to Sonnet or above, and keep judgment calls with the lead.
 
 ## Outside this table
 
@@ -72,4 +72,4 @@ Application code that calls the Claude API is billed per token, so the allowance
 
 ## Freshness
 
-The numbers are from Artificial Analysis Intelligence Index v5.0.1, read on 2026-11-12. The full table, the frontier working, the sources and the refresh steps are in [references/evidence.md](references/evidence.md). Read it when a model here is no longer the newest of its family, when your session offers a model missing from the table, or before quoting a number to the user. When the table is stale, tell the user.
+The numbers are from Artificial Analysis Intelligence Index v5.1, read on 2026-12-22. Scores from other index versions are not comparable with them. The full table, the frontier working, the sources and the refresh steps are in [references/evidence.md](references/evidence.md). Read it when a model here is no longer the newest of its family, when your session offers a model missing from the table, or before quoting a number to the user. When the table is stale, tell the user.

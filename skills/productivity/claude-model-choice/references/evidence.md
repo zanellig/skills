@@ -1,49 +1,50 @@
 # Evidence for Claude model choice
 
-Everything here was read on 2026-11-12 through an automated page fetch, which can mis-transcribe a figure. Re-read the source before you quote a number to the user.
+Everything here was read on 2026-12-22. The Artificial Analysis figures were parsed from the data embedded in its pages, not transcribed from a rendered table.
 
 ## Artificial Analysis table
 
-Source: the [Artificial Analysis model leaderboard](https://artificialanalysis.ai/leaderboards/models), Intelligence Index v5.0.1. Cost is the weighted average cost per Intelligence Index task at API list prices. Minutes is output tokens divided by end-to-end output speed, per task. The index mixes reasoning, knowledge and coding evaluations, so it is not an agentic coding benchmark.
+Source: the [Artificial Analysis model leaderboard](https://artificialanalysis.ai/leaderboards/models), Intelligence Index v5.1. Cost is the weighted average cost per Intelligence Index task at API list prices. Minutes is output tokens divided by end-to-end output speed, per task. The index mixes reasoning, knowledge and coding evaluations, so it is not an agentic coding benchmark.
+
+Artificial Analysis says v5.1 scores are not directly comparable with v5.0.2. The 2026-11-12 version of this table used v5.0.1, so a changed number for Haiku or Fable does not mean the model changed.
 
 Rows are sorted by cost.
 
 | Setting | Index | Cost | Minutes | First answer token (s) | Position |
 | --- | --- | --- | --- | --- | --- |
-| Haiku 5.5 low | 19 | $0.04 | 2.2 | 7.13 | Frontier |
-| Haiku 5.5 medium | 25 | $0.09 | 4.0 | 11.07 | Frontier |
-| Haiku 5.5 high | 30 | $0.16 | 6.5 | 21.92 | Frontier |
-| Haiku 5.5 xhigh | 35 | $0.25 | 9.6 | 51.52 | Frontier |
-| Haiku 5.5 max | 36 | $0.41 | 14.7 | 182.88 | Frontier, one point for 64% more cost |
-| Sonnet 5.5 low | 26 | $0.51 | 2.5 | 2.70 | Behind Haiku high on cost. Speed pick |
-| Sonnet 5.5 medium | 31 | $0.78 | 3.8 | 4.62 | Behind Haiku xhigh on cost and Opus low on time |
-| Opus 5.5 low | 35 | $0.98 | 3.0 | 4.79 | Behind Haiku xhigh on cost. Speed pick |
-| Sonnet 5.5 high | 42 | $1.64 | 7.0 | 10.34 | Frontier |
-| Opus 5.5 medium | 48 | $2.45 | 7.2 | 15.64 | Frontier |
-| Fable 5.2 low | 54 | $3.10 | 6.2 | 8.42 | Frontier |
-| Opus 5.5 high | 52 | $3.46 | 9.5 | 23.66 | Behind Fable low. Frontier without Fable |
-| Fable 5.2 medium | 56 | $3.80 | 7.7 | 11.23 | Frontier |
-| Sonnet 5.5 xhigh | 50 | $4.09 | 14.6 | 27.81 | Loses to Opus high on score, cost and time |
-| Opus 5.5 xhigh | 57 | $6.05 | 15.8 | 79.62 | Frontier, one point over Fable medium for 59% more cost |
-| Fable 5.2 high | 62 | $9.08 | 16.8 | 27.98 | Frontier |
-| Sonnet 5.5 max | 55 | $10.02 | 33.0 | 260.44 | Loses to Opus xhigh on score, cost and time |
-| Opus 5.5 max | 59 | $10.04 | 25.2 | 361.95 | Loses to Fable high on all three. Top of the pool without Fable |
-| Fable 5.2 xhigh | 62 | $14.83 | 26.4 | 85.87 | Loses to Fable high on all three |
-| Fable 5.2 max | 65 | $26.54 | 46.7 | 262.29 | Frontier, three points for 2.9 times Fable high |
+| Haiku 5.5 low | 17 | $0.18 | 2.9 | 4.51 | Frontier |
+| Haiku 5.5 medium | 22 | $0.46 | 5.1 | 9.12 | Frontier, but Sonnet low doubles the score in half the time for 20% more cost |
+| Sonnet 5.6 low | 46 | $0.56 | 2.7 | 5.63 | Frontier, and the fastest setting |
+| Sonnet 5.6 medium | 49 | $0.74 | 3.4 | 9.09 | Frontier |
+| Haiku 5.5 high | 26 | $0.84 | 8.1 | 17.43 | Loses to Sonnet low on score, cost and time |
+| Haiku 5.5 xhigh | 31 | $1.33 | 11.4 | 42.75 | Loses to Sonnet low on all three |
+| Sonnet 5.6 high | 54 | $1.42 | 5.9 | 14.47 | Frontier by two cents. Opus low scores five points more in less time |
+| Opus 5.6 low | 59 | $1.44 | 4.2 | 6.65 | Frontier |
+| Opus 5.6 medium | 59 | $1.62 | 4.6 | 6.97 | Frontier, 0.2 points over low |
+| Opus 5.6 high | 61 | $2.20 | 5.7 | 13.48 | Frontier |
+| Haiku 5.5 max | 34 | $2.28 | 18.3 | 170.88 | Loses to Sonnet low on all three |
+| Sonnet 5.6 xhigh | 57 | $2.83 | 10.3 | 39.64 | Loses to Opus low on all three |
+| Opus 5.6 xhigh | 62 | $3.48 | 8.8 | 23.75 | Frontier |
+| Fable 5.2 low | 51 | $3.74 | 7.0 | 9.88 | Loses to Opus low on all three |
+| Fable 5.2 medium | 54 | $4.61 | 8.6 | 11.84 | Loses to Opus low on all three |
+| Sonnet 5.6 max | 59 | $7.89 | 21.9 | 147.83 | Loses to Opus high on all three |
+| Fable 5.2 high | 58 | $11.00 | 18.7 | 22.61 | Loses to Opus low on all three |
+| Opus 5.6 max | 65 | $11.56 | 26.1 | 120.74 | Frontier, three points for 3.3 times Opus xhigh |
+| Fable 5.2 xhigh | 59 | $18.26 | 30.3 | 67.32 | Loses to Opus high on all three |
+| Fable 5.2 max | 62 | $32.63 | 51.3 | 243.73 | Loses to Opus xhigh on all three, by 0.4 points on score |
 
-The index and minutes columns were cross-checked against the [Anthropic creator page](https://artificialanalysis.ai/models/creators/anthropic), and the two max-effort costs against the Opus 5.5 and Sonnet 5.5 model pages. They matched.
+Haiku's cost is mostly input. About three quarters of it is cached context that an agent loop writes and reads again. Haiku 5.5 is also the only current model [priced by prompt length](https://platform.claude.com/docs/en/about-claude/pricing#long-context-pricing): $0.10 in and $0.50 out per million tokens up to 100,000 prompt tokens, and five times that above. A short task costs far less than the index average suggests.
 
 ## How the frontier was worked out
 
-A setting is on the cost frontier when no cheaper setting scores as high. Sorted by cost, that is every row whose score beats all rows above it.
+A setting is on the cost frontier when no cheaper setting scores as high. Sorted by cost, that is every row whose score beats all rows above it, using unrounded scores.
 
-- All four models: Haiku low, medium, high, xhigh and max, then Sonnet high, Opus medium, Fable low, Fable medium, Opus xhigh, Fable high, Fable max.
-- Without Fable: the same Haiku rows, then Sonnet high, Opus medium, Opus high, Opus xhigh, Opus max.
-- On time instead of cost: Haiku low, Sonnet low, Opus low, Fable low, Fable medium, Opus xhigh, Fable high, Fable max.
+- On cost: Haiku low and medium, Sonnet low, medium and high, then Opus low, medium, high, xhigh and max. No Fable setting is on it, so the frontier without Fable is the same.
+- On time: Sonnet low and medium, then Opus low, medium, high, xhigh and max.
 
-The skill uses the frontier without Fable for delegated work, because of the plan rules below, and the Fable rows for work that needs Fable.
+The skill picks from the cost frontier. It skips Haiku medium and Sonnet high for the reasons in the table, and adds Fable rows from Anthropic's guidance.
 
-The steps up the frontier cost very different amounts per point. Opus medium to Fable low buys six points for $0.65. Fable medium to Fable high buys six points for $5.28. Fable high to Fable max buys three points for $17.46.
+The steps up the frontier cost very different amounts per point. Sonnet medium to Opus low buys ten points for $0.70. Opus low to high buys two and a half points for $0.76. Opus high to xhigh buys one point for $1.28. Opus xhigh to max buys three points for $8.08.
 
 ## Plan rules
 
@@ -53,28 +54,35 @@ Source: [Claude Fable models on your plan](https://support.claude.com/en/article
 - Fable models "draw from your plan's regular weekly usage limits and use them faster than other Claude models". The article gives no multiplier.
 - Past the Fable share, the choices are usage credits at API rates or another model.
 - On Pro and standard seats, Fable runs on usage credits from the first request. This skill assumes Max or Ultra.
-- Fable 5.2, 5.1 and 5 are counted together.
+- The article covers Fable 5.2, 5.1 and 5 as one group. It does not mention Opus 5.6 or Sonnet 5.6.
 
-The five-hour window on Max comes from a search summary of [claude.com/pricing](https://claude.com/pricing), which was not read directly, and from a limit message seen in a session on this account. The same summary says Ultra has no five-hour window.
+[claude.com/pricing](https://claude.com/pricing) gives Max a five-hour limit as well as a weekly one, and says Ultra has no five-hour limit for verified accounts.
 
 Treating Artificial Analysis cost as the relative draw on the allowance is an assumption. Anthropic does not publish how each model is weighted.
 
 ## Anthropic's guidance by task
 
-Source: [Which Claude model should you build with?](https://claude.dev/blog/which-claude-model-should-you-build-with/) (Addy Osmani, 2026-11-09) and [Choosing the right model](https://platform.claude.com/docs/en/about-claude/models/choosing-a-model).
+Sources, newest first:
 
-| Task | Anthropic's starting model and effort |
-| --- | --- |
-| Classification, routing, tagging, high-volume extraction | Haiku 5.5 at its default |
-| Subagents that search files, read logs or summarize | Haiku 5.5 or Sonnet 5.5 at the model's default |
-| Chat and interactive sessions | Sonnet 5.5 at low or medium |
-| Scoped coding: bug fixes, feature iteration, spec-driven work | Sonnet 5.5 at medium, then high |
-| Repeated agent tasks such as investigation, review or drafting | Sonnet 5.5 at medium |
-| Everyday engineering, debugging, multi-PR feature work | Opus 5.5 at medium, then high |
-| Computer use and vision-heavy work | Opus 5.5 at medium |
-| Major refactors and migrations, architecture, leading many subagents | Fable 5.2 at medium, then high |
-| Deep research, scientific or quantitative analysis | Fable 5.2 at medium, then high |
-| Not sure yet | Opus 5.5 at medium |
+- [Getting the most out of Opus 5.6](https://claude.dev/blog/getting-the-most-out-of-opus-5-6/) (Addy Osmani, 2026-12-21), "blog" below.
+- [Choosing the right model](https://platform.claude.com/docs/en/about-claude/models/choosing-a-model) and the [effort guide](https://platform.claude.com/docs/en/build-with-claude/effort), "docs" below. Both name the 5.6 models and carry no date.
+- [Which Claude model should you build with?](https://claude.dev/blog/which-claude-model-should-you-build-with/) (Addy Osmani, 2026-11-09), "November" below. It predates the 5.6 models, so read its Opus and Sonnet rows as a family pick.
+
+| Task | Anthropic's starting model and effort | Source |
+| --- | --- | --- |
+| Classification, routing, tagging, high-volume extraction | Haiku 5.5 at its default | November |
+| Subagents that search files, read logs or summarize | Haiku or Sonnet at the model's default | November |
+| Fast back-and-forth where you read every reply | Opus 5.6 or Sonnet 5.6 at low | Blog |
+| Well-scoped coding, data analysis, agentic tool use | Sonnet 5.6 at medium, then high and xhigh before max | Docs |
+| Common features and bug fixes | Opus 5.6 at medium | Blog |
+| Large-scale refactoring, complex systems engineering, multihour coding agents, computer use and vision | Opus 5.6 at medium | Docs |
+| Open problems with a score to beat | Opus 5.6 | Blog |
+| Architecture planning, major refactors and migrations | Fable 5.2 at medium, then high | November, superseded for refactors by the docs |
+| Agent sessions that run for hours, multistep deep research | Fable 5.2 | Docs |
+| Managing a large team of agents, or days of unattended work | Fable 5.2 | Blog |
+| Not sure yet | Opus 5.6 at medium | Docs |
+
+The docs move from Opus 5.6 to Fable 5.2 when "your evals at `xhigh` or `max` effort still fall short on demanding reasoning or long-horizon agentic work".
 
 Other points the skill relies on:
 
@@ -83,18 +91,25 @@ Other points the skill relies on:
 - Keep small models on work where a mistake is cheap to spot. Keep code edits and judgment calls on the main model.
 - From [Spending your effort](https://claude.dev/blog/spending-your-effort/) (Thariq Shihipar, 2026-09-25): effort mainly changes how much verification and edge-case testing the model does. It cuts missed-case failures and does not fix a wrong approach.
 - From [Claude model and effort level in Claude Code](https://claude.com/blog/claude-model-and-effort-level-in-claude-code) (Lydia Hallie, 2026-07-07): smaller models do better with specific, step-by-step instructions. If the model tried and failed with the right context, use a larger model. If it did not try hard enough, raise effort.
-- From the [Claude Code subagent docs](https://code.claude.com/docs/en/sub-agents): the Agent tool takes a `model` alias (`sonnet`, `opus`, `haiku`, `fable`) and an `effort` level per call. A subagent on a different model from the session does not get the session's effort.
+- From the [Claude Code subagent docs](https://code.claude.com/docs/en/sub-agents): the Agent tool takes a `model` alias (`sonnet`, `opus`, `haiku`, `fable`) and an `effort` level per call. A subagent on a different model from the session does not get the session's effort. An alias of the session's own family runs the session's version.
+- From the [model configuration docs](https://code.claude.com/docs/en/model-config): on the Anthropic API `opus` is Opus 5.6, `sonnet` is Sonnet 5.6, `haiku` is Haiku 5.5 and `fable` is Fable 5.2. The 5.6 models need Claude Code 2.1.354 or later. Organization restrictions and fast mode can give an earlier version.
 - From [Optimizing for cost and intelligence](https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence): a lead that hands work to cheaper models came out ahead only for work larger than one context window and for routine work with a long cost tail. For one chain of dependent steps, the lead's model alone at lower effort did better.
 
 ## Where the two sources disagree
 
-Anthropic starts scoped coding on Sonnet at medium. Artificial Analysis scores Sonnet medium at 31, below Haiku xhigh (35) at a third of the cost, and puts Sonnet on the frontier only at high. The skill follows Artificial Analysis for effort, as its owner asked, and keeps Anthropic's task-to-model mapping.
+- **Fable.** Artificial Analysis puts every Fable 5.2 setting behind an Opus 5.6 setting on score, cost and time. Anthropic still picks Fable for leading other agents, days of unattended work and multistep deep research. The skill follows Anthropic for those, because index tasks average minutes and cannot test them, and gives Opus the rest, including architecture.
+- **Sonnet above medium.** Anthropic raises Sonnet to high and xhigh. Artificial Analysis has Opus low ahead of both, so the skill moves to Opus instead.
+- **Haiku for subagents.** Anthropic lists Haiku at its default, medium, for search and summaries. Artificial Analysis has Sonnet low at twice the score in half the time for 20% more cost, so the skill keeps Haiku for short lookups at low.
 
-Anthropic's own agentic numbers point the other way in places. In the cost guide, Opus 5.5 at low matched Sonnet 5.5 at its default on SWE-bench Pro for about 7% more per solved task, while the index puts Opus low (35) under Sonnet high (42). If delegated coding results disagree with the table, trust the results and tell the user.
+The skill follows Artificial Analysis for effort, as its owner asked, and Anthropic for which model suits a task except where noted above.
+
+The [cost guide](https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence) measures agentic work directly but has no 5.6 figures yet. If delegated results disagree with the table, trust the results and tell the user.
 
 ## Refresh steps
 
-1. Fetch the [leaderboard](https://artificialanalysis.ai/leaderboards/models) and list every Claude row with its index, cost per task and minutes per task.
-2. Recompute the three frontiers as described above.
-3. Re-read the plan article for changes to the Fable share.
-4. Update the picks and the date in `SKILL.md`, and this file's table.
+1. Download the [leaderboard](https://artificialanalysis.ai/leaderboards/models) and parse the JSON embedded in the page. For every Claude row, read `intelligenceIndex`, `intelligenceIndexCostPerTask` and `intelligenceIndexTimePerTask` (seconds). The rendered table shows cost only at max effort, so a page summary misses the rest.
+2. Check the index version. When it changed, replace every row, including models that did not change.
+3. Recompute the frontiers as described above.
+4. Re-read the plan article for changes to the Fable share, and Anthropic's guidance for changed picks.
+5. Check which versions the aliases mean in the [model configuration docs](https://code.claude.com/docs/en/model-config).
+6. Update the picks, the version note and the date in `SKILL.md`, and this file.

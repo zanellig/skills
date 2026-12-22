@@ -37,8 +37,8 @@ The Haiku, Sonnet and Opus rows sit on the Artificial Analysis cost frontier: no
 | Search code, read logs or docs, then summarize, classify or extract | `sonnet` | `low` | 46 | \$0.56 | 2.7 |
 | Scoped code against a clear spec, or a repeated agent task | `sonnet` | `medium` | 49 | \$0.74 | 3.4 |
 | Everyday engineering, debugging, review, computer use, or scoped code that `sonnet` at `medium` gets wrong | `opus` | `medium` | 59 | \$1.62 | 4.6 |
-| The same, where edge cases or verification decide the result. A major refactor or migration | `opus` | `high` | 61 | \$2.20 | 5.7 |
-| The same, after `high` falls short | `opus` | `xhigh` | 62 | \$3.48 | 8.8 |
+| The same, where edge cases or verification decide the result | `opus` | `high` | 61 | \$2.20 | 5.7 |
+| A major refactor or migration, or the work above after `high` falls short | `opus` | `xhigh` | 62 | \$3.48 | 8.8 |
 | Judgment the brief cannot settle: architecture, weighing a design, a second opinion. Leading a large team of agents, days of unattended work, multistep deep research | `fable` | `medium` | 54 | \$4.61 | 8.6 |
 | The same, after `medium` falls short | `fable` | `high` | 58 | \$11.00 | 18.7 |
 

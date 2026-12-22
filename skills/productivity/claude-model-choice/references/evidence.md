@@ -121,7 +121,7 @@ The [cost guide](https://platform.claude.com/docs/en/about-claude/models/optimiz
 
 ## Refresh steps
 
-1. Download the [leaderboard](https://artificialanalysis.ai/leaderboards/models) and parse the JSON embedded in the page. For every Claude row, read `intelligenceIndex`, `intelligenceIndexCostPerTask` and `intelligenceIndexTimePerTask` (seconds), and `omniscience-accuracy` and `omniscience-non-hallucination` under `scores`. The rendered table shows cost only at max effort, so a page summary misses the rest.
+1. Download the [leaderboard](https://artificialanalysis.ai/leaderboards/models) and parse the JSON embedded in the page. For every Claude row, read `intelligenceIndex`, `intelligenceIndexCostPerTask` and `intelligenceIndexTimePerTask` (seconds), and `omniscience-accuracy` and `omniscience-non-hallucination` under `scores`. Both are fractions, and the hallucination rate in "Stored knowledge" is 1 minus `omniscience-non-hallucination`. The rendered table shows cost only at max effort, so a page summary misses the rest.
 2. Check the index version. When it changed, replace every row, including models that did not change.
 3. Recompute the frontiers as described above.
 4. Re-read the plan article for changes to the Fable share, and Anthropic's guidance for changed picks.

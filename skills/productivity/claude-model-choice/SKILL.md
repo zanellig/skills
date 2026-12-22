@@ -23,7 +23,9 @@ Fable is the scarce half. Keep it for the lead and for delegated work that needs
 
 A larger model stores more patterns from training: domain knowledge, failure modes, idioms, styles. Effort buys more reasoning over that store, not a bigger store. The Intelligence Index scores tasks with known answers, so it understates the gap on open-ended work.
 
-Grilling a plan, free-hand or unscoped work, and creative work depend on that breadth. Give them Opus at `medium` or above, or Fable when the work justifies spending the Fable half. When a larger model at lower effort and a smaller one at higher effort score about the same, take the larger model. Keep Haiku and Sonnet for work where the brief carries the knowledge: a specific, step-by-step brief and a way to check the result.
+Judgment depends most on that breadth, so give it to Fable. Fable recalls as many facts at `low` as Opus does at `max`. When it does not know, it also states a wrong answer more often than Opus, so have it check the facts it relies on.
+
+Grilling a plan, free-hand or unscoped work, and creative work depend on breadth too. Give them Opus at `medium` or above, or Fable when the work justifies spending the Fable half. When a larger model at lower effort and a smaller one at higher effort score about the same, take the larger model. Keep Haiku and Sonnet for work where the brief carries the knowledge: a specific, step-by-step brief and a way to check the result.
 
 ## Picks
 
@@ -34,14 +36,13 @@ The Haiku, Sonnet and Opus rows sit on the Artificial Analysis cost frontier: no
 | Find files, run a command and report | `haiku` | `low` | 17 | \$0.18 | 2.9 |
 | Search code, read logs or docs, then summarize, classify or extract | `sonnet` | `low` | 46 | \$0.56 | 2.7 |
 | Scoped code against a clear spec, or a repeated agent task | `sonnet` | `medium` | 49 | \$0.74 | 3.4 |
-| Scoped code that `sonnet` at `medium` gets wrong, or a judgment someone is waiting on | `opus` | `low` | 59 | \$1.44 | 4.2 |
-| Everyday engineering, debugging, review, computer use | `opus` | `medium` | 59 | \$1.62 | 4.6 |
-| The same, where edge cases or verification decide the result. Architecture, a major refactor or migration | `opus` | `high` | 61 | \$2.20 | 5.7 |
+| Everyday engineering, debugging, review, computer use, or scoped code that `sonnet` at `medium` gets wrong | `opus` | `medium` | 59 | \$1.62 | 4.6 |
+| The same, where edge cases or verification decide the result. A major refactor or migration | `opus` | `high` | 61 | \$2.20 | 5.7 |
 | The same, after `high` falls short | `opus` | `xhigh` | 62 | \$3.48 | 8.8 |
-| Leading a large team of agents, days of unattended work, multistep deep research | `fable` | `medium` | 54 | \$4.61 | 8.6 |
+| Judgment the brief cannot settle: architecture, weighing a design, a second opinion. Leading a large team of agents, days of unattended work, multistep deep research | `fable` | `medium` | 54 | \$4.61 | 8.6 |
 | The same, after `medium` falls short | `fable` | `high` | 58 | \$11.00 | 18.7 |
 
-The Fable rows are there on Anthropic's advice, against the index: both lose to `opus` at `low` on score, cost and time. Index tasks average minutes, so they do not test the long runs Anthropic picks Fable for.
+The Fable rows go against the index, where both lose to `opus` at `medium` on score, cost and time. The index does not test what they are for: its tasks have known answers and average minutes, while judgment has no answer key and Anthropic picks Fable for runs that last hours or days.
 
 Pass both `model` and `effort` on the call. A subagent on a different model from yours ignores the session's effort and runs at that model's default.
 
@@ -50,7 +51,8 @@ The table assumes that `opus` and `sonnet` mean version 5.6, which needs Claude 
 ## Settings that lose
 
 - `haiku` at `medium` or above. `sonnet` at `low` scores 46 against 34 for Haiku's best, in about half the time of `haiku` at `medium` (22, \$0.46, 5.1 minutes) for 20% more cost. From `high` up, Haiku also costs more than `sonnet` at `low`.
-- `sonnet` at `high` (54, \$1.42, 5.9 minutes). `opus` at `low` scores five points more in less time for about the same cost. `sonnet` at `xhigh` or `max` loses to an Opus setting on all three.
+- `opus` at `low` (59, \$1.44, 4.2 minutes). Anthropic starts Opus at `medium`, and suggests `low` for a chat where you read every reply. A delegate has no such reader, and `low` saves only 11% of the cost.
+- `sonnet` at `high` (54, \$1.42, 5.9 minutes). `opus` at `medium` scores five points more in less time for 14% more cost. `sonnet` at `xhigh` or `max` loses to an Opus setting on all three.
 - `fable` at `low`, `xhigh` or `max`. An Opus setting scores at least as high for less cost and less time. `fable` at `max` (62, \$32.63, 51.3 minutes) costs about nine times `opus` at `xhigh` for the same score.
 - `opus` at `max` (65, \$11.56, 26.1 minutes) has the top score, three points over `xhigh` for about three times the cost and time. Use it when `xhigh` fell short or the user asks for it.
 
@@ -60,11 +62,11 @@ Work through Anthropic's order, one step at a time:
 
 1. Give the agent a way to check its own work: a test, a build, a script.
 2. Raise effort to the next row for that model. Effort buys verification and edge cases.
-3. Move up a model and start it at a lower effort. A wrong approach needs the bigger model, and more effort will not supply it. From Opus, try `xhigh` before Fable: Anthropic moves to Fable only when that falls short, and the index scores Fable lower.
+3. Move up a model and start it at a lower effort. A wrong approach or weak judgment needs the bigger model, and more effort will not supply it. From Opus, that is `fable` at `medium`.
 
 ## Briefing
 
-Give Haiku short work where a wrong answer is cheap to spot. Its price is five times higher on prompts over 100,000 tokens, so a long agent loop erases its advantage. Send code edits to Sonnet or above, and keep judgment calls with the lead.
+Give Haiku short work where a wrong answer is cheap to spot. Its price is five times higher on prompts over 100,000 tokens, so a long agent loop erases its advantage. Send code edits to Sonnet or above. The lead makes the final call: delegate judgment for an opinion to weigh, never for the decision.
 
 ## Outside this table
 

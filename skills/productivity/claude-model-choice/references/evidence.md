@@ -42,9 +42,22 @@ A setting is on the cost frontier when no cheaper setting scores as high. Sorted
 - On cost: Haiku low and medium, Sonnet low, medium and high, then Opus low, medium, high, xhigh and max. No Fable setting is on it, so the frontier without Fable is the same.
 - On time: Sonnet low and medium, then Opus low, medium, high, xhigh and max.
 
-The skill picks from the cost frontier. It skips Haiku medium and Sonnet high for the reasons in the table, and adds Fable rows from Anthropic's guidance.
+The skill picks from the cost frontier. It skips Haiku medium and Sonnet high for the reasons in the table, and Opus low because Anthropic starts Opus at medium. It adds Fable rows for judgment and for the work Anthropic picks Fable for.
 
-The steps up the frontier cost very different amounts per point. Sonnet medium to Opus low buys ten points for $0.70. Opus low to high buys two and a half points for $0.76. Opus high to xhigh buys one point for $1.28. Opus xhigh to max buys three points for $8.08.
+The steps up the frontier cost very different amounts per point. Sonnet medium to Opus medium buys ten points for $0.88. Opus medium to high buys two points for $0.58. Opus high to xhigh buys one point for $1.28. Opus xhigh to max buys three points for $8.08.
+
+## Stored knowledge
+
+Anthropic publishes no model sizes, so that Fable is larger than Opus is an inference. It rests on Fable's price, twice that of Opus, on Anthropic calling it "Anthropic's most capable model open to all customers", and on factual recall. Recall comes from [AA-Omniscience v1.1](https://artificialanalysis.ai/evaluations/omniscience), 3,000 questions, read from the same leaderboard data. Accuracy is the share of all questions answered correctly. Hallucination rate is the share of the remaining questions answered wrongly instead of declined. Each range runs over the five effort levels.
+
+| Model | Accuracy | Hallucination rate |
+| --- | --- | --- |
+| Fable 5.2 | 76% to 79% | 56% to 60% |
+| Opus 5.6 | 74% to 76% | 31% to 36% |
+| Sonnet 5.6 | 69% to 72% | 35% to 43% |
+| Haiku 5.5 | 30% to 35% | 34% to 40% |
+
+Fable at low (76.3%) matches Opus at max (76.2%), and effort moves each model by five points at most. That fits effort adding reasoning, not knowledge. No source here measures judgment. Sending it to Fable is the skill owner's decision, and the recall figures are consistent with it.
 
 ## Plan rules
 
@@ -97,8 +110,9 @@ Other points the skill relies on:
 
 ## Where the two sources disagree
 
-- **Fable.** Artificial Analysis puts every Fable 5.2 setting behind an Opus 5.6 setting on score, cost and time. Anthropic still picks Fable for leading other agents, days of unattended work and multistep deep research. The skill follows Anthropic for those, because index tasks average minutes and cannot test them, and gives Opus the rest, including architecture.
-- **Sonnet above medium.** Anthropic raises Sonnet to high and xhigh. Artificial Analysis has Opus low ahead of both, so the skill moves to Opus instead.
+- **Fable.** Artificial Analysis puts every Fable 5.2 setting behind an Opus 5.6 setting on score, cost and time. Anthropic still picks Fable for leading other agents, days of unattended work and multistep deep research. The skill follows Anthropic for those, because index tasks average minutes and cannot test them. It also gives Fable architecture and other judgment, for the reasons under "Stored knowledge". Opus gets the rest, including major refactors.
+- **Sonnet above medium.** Anthropic raises Sonnet to high and xhigh. Artificial Analysis has Opus medium ahead of both on score and time, so the skill moves to Opus instead.
+- **Opus at low.** Artificial Analysis scores it level with medium for 11% less cost. The effort guide says "Start with `medium`, the default" and to use low "where quality holds". The blog suggests low for fast back-and-forth, "since you're doing the checking", which does not describe a delegate. The skill starts Opus at medium.
 - **Haiku for subagents.** Anthropic lists Haiku at its default, medium, for search and summaries. Artificial Analysis has Sonnet low at twice the score in half the time for 20% more cost, so the skill keeps Haiku for short lookups at low.
 
 The skill follows Artificial Analysis for effort, as its owner asked, and Anthropic for which model suits a task except where noted above.
@@ -107,7 +121,7 @@ The [cost guide](https://platform.claude.com/docs/en/about-claude/models/optimiz
 
 ## Refresh steps
 
-1. Download the [leaderboard](https://artificialanalysis.ai/leaderboards/models) and parse the JSON embedded in the page. For every Claude row, read `intelligenceIndex`, `intelligenceIndexCostPerTask` and `intelligenceIndexTimePerTask` (seconds). The rendered table shows cost only at max effort, so a page summary misses the rest.
+1. Download the [leaderboard](https://artificialanalysis.ai/leaderboards/models) and parse the JSON embedded in the page. For every Claude row, read `intelligenceIndex`, `intelligenceIndexCostPerTask` and `intelligenceIndexTimePerTask` (seconds), and `omniscience-accuracy` and `omniscience-non-hallucination` under `scores`. The rendered table shows cost only at max effort, so a page summary misses the rest.
 2. Check the index version. When it changed, replace every row, including models that did not change.
 3. Recompute the frontiers as described above.
 4. Re-read the plan article for changes to the Fable share, and Anthropic's guidance for changed picks.

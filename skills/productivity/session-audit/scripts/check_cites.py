@@ -11,7 +11,7 @@ import argparse, glob, json, os, re, sys
 
 
 def read(path):
-    with open(path) as f:
+    with open(path, encoding='utf-8') as f:
         return f.read()
 
 
@@ -49,7 +49,7 @@ def main(argv=None):
         print(f'report: {len(missing)} S-ids with no findings file behind them', sorted(missing, key=int)[:30])
         ok &= not missing
     if status:
-        with open(status_path, 'w') as f:
+        with open(status_path, 'w', encoding='utf-8') as f:
             json.dump(status, f, indent=1)
         print('relaunch:', ' '.join(k for k, v in status.items() if v != 'done') or 'none')
     return 0 if ok else 1

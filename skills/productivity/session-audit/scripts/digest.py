@@ -9,6 +9,10 @@ findings/ already holds files: new S-ids would let old findings pass. Use a fres
 """
 import argparse, json, os, re, sys
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves it out
+from extract import private_dir, slashes
+
 HOME = os.path.expanduser('~')
 SEC = re.compile(r'\b(vuln\w*|CVE|exploit\w*|pentest\w*|penetration|security|seguridad|vulnerab\w*|XSS|CSRF|SSRF|injection|inyecci\w+|'
                  r'malware|payload\w*|reverse shell|privilege escalation|escalada|bypass|attack\w*|ataque\w*|adversarial\w*|phishing|'
@@ -16,13 +20,17 @@ SEC = re.compile(r'\b(vuln\w*|CVE|exploit\w*|pentest\w*|penetration|security|seg
 
 
 def jsonl(path):
-    with open(path) as f:
+    with open(path, encoding='utf-8') as f:
         return [json.loads(l) for l in f]
+
+
+def tilde(t):
+    return t.replace(HOME, '~').replace(slashes(HOME), '~')
 
 
 def clip(t, n):
     t = re.sub(r'```.*?```', lambda m: f'[code block {m.group(0).count(chr(10))} lines]', t, flags=re.S)
-    t = re.sub(r'\n{3,}', '\n\n', t).replace(HOME, '~')
+    t = tilde(re.sub(r'\n{3,}', '\n\n', t))
     t = re.sub(r'^#', r'\#', t, flags=re.M)  # a quoted '### S<n>' line would pass as a session heading
     return t if len(t) <= n else t[:n] + f' …[+{len(t) - n} chars]'
 
@@ -30,7 +38,7 @@ def clip(t, n):
 def render(i, r, turns):
     c = r['cmd_tags']
     skills = sorted(set(r['skills_tool'] + r['skills_injected'] + r['skills_read']))
-    meta = [r['source'], (r['first_ts'] or '')[:16].replace('T', ' '), (r['project'] or '?').replace(HOME, '~'), r['entrypoint'] or '?',
+    meta = [r['source'], (r['first_ts'] or '')[:16].replace('T', ' '), tilde(r['project'] or '?'), r['entrypoint'] or '?',
             'models=' + ','.join(list(r['models'])[:3]), f"turns={r['n_user']}", f"machine={r['n_machine']}", f"interrupts={r['interrupts']}"]
     if r['title']:
         meta.append(f"title={r['title']!r}")
@@ -89,10 +97,9 @@ def main(argv=None):
         index[f'S{i}'] = r['path']
         text = render(i, r, turns[r['path']])
         items.append((text, bool(SEC.search(text)), r['first_ts'] or ''))
-    with open(f'{a.out_dir}/session_index.json', 'w') as f:
+    with open(f'{a.out_dir}/session_index.json', 'w', encoding='utf-8') as f:
         json.dump(index, f)
-    os.makedirs(a.digest_dir, exist_ok=True)
-    os.chmod(a.digest_dir, 0o700)
+    private_dir(a.digest_dir)
     files = {}
     for k, ch in enumerate(chunk([t for t in items if t[1]], a.chunk_chars), 1):
         files[f's{k:02d}-gpt'] = ch
@@ -100,10 +107,10 @@ def main(argv=None):
         files[f'c{k:02d}-{"claude" if k % 2 else "gpt"}'] = ch
     for name, ch in files.items():
         span = f'{ch[0][2][:10]} to {ch[-1][2][:10]}'
-        with open(f'{a.digest_dir}/{name}.md', 'w') as f:
+        with open(f'{a.digest_dir}/{name}.md', 'w', encoding='utf-8') as f:
             f.write(f'# Session digest {name} ({span}), {len(ch)} sessions\n\n' + '\n'.join(t[0] for t in ch))
         print(name, span, len(ch), 'sessions', sum(len(t[0]) for t in ch), 'chars')
-    with open(f'{a.digest_dir}/status.json', 'w') as f:
+    with open(f'{a.digest_dir}/status.json', 'w', encoding='utf-8') as f:
         json.dump(dict.fromkeys(files, 'pending'), f, indent=1)
 
 

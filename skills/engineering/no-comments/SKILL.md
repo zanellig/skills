@@ -18,6 +18,8 @@ The step is done when you hold the repo path and either the file list or the bas
 
 ## 2. Spawn the reviewer
 
+Copy the files in scope, and every other file with uncommitted changes, to a new temporary directory. This **snapshot** is how step 3 tells the reviewer's edits from the user's.
+
 Spawn one subagent with a fresh context, so the reviewer has no stake in the comments you or the session wrote. Set its reasoning effort to `high`. Give it the repo path, the scope from step 1, and the absolute path of [`references/reviewer.md`](references/reviewer.md) in this skill's folder, with the instruction to read that file and follow it. Pass the file by path so its rules reach the reviewer unparaphrased.
 
 If the harness cannot spawn a subagent, follow the brief yourself and say so in the report.
@@ -26,7 +28,7 @@ Leave the scoped files alone until the reviewer replies.
 
 ## 3. Check the reviewer's work
 
-Read its report and `git diff` of its edits. Settle every deletion and every flag:
+Read its report, then compare the working tree with the snapshot to see its edits. Revert or restore from the snapshot, never with Git, which would also discard the user's uncommitted work. Settle every deletion and every flag:
 
 - Revert any edit that is not a whole-comment deletion, and any edit outside the scope.
 - Restore a deleted comment only when a keep rule in the brief covers it and you can show the rule holds today.

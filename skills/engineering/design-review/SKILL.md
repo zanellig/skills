@@ -8,11 +8,11 @@ license: MIT
 
 Complexity is whatever makes code hard to understand or change (Ousterhout, _A Philosophy of Software Design_). It grows one reasonable change at a time, and agents copy the code beside their edit, so every diff either leaves that code worth copying or adds debt. This review finds the debt a diff adds or extends.
 
-Run the repo's mechanical checks first (the structure, lint or type command its `AGENTS.md` names) and fix what they report. A line that truly needs an exception gets an inline suppression with its reason; a per-file ignore, config override, allowlist or baseline in the diff is a finding. This review covers what no check can judge.
+Run the repo's mechanical checks first (the structure, lint or type command its `AGENTS.md` names) and fix what they report. A line that truly needs an exception gets an inline suppression with its reason; a per-file ignore, config override, allowlist or baseline in the diff is a finding, unless it only names generated, vendored or build files. This review covers what no check can judge.
 
 ## Steps
 
-1. **Get the scope.** Your own work: `git diff origin/<base>...HEAD`. A pull request: its diff. A merge into an integration branch: the incoming branch against the integration tip. List every added or renamed module, file, exported name, parameter, error and constant.
+1. **Get the scope.** Your own work: everything since the merge base with `origin/<base>`, committed or not (`git diff $(git merge-base origin/<base> HEAD)`), plus the untracked files `git status --short` lists. A pull request: its diff. A merge into an integration branch: the incoming branch against the integration tip. List every added or renamed module, file, exported name, parameter, error and constant.
 2. **Check the design note.** The PR body, plan or implementer report states _Home_, _Reuse_, _Interface_ and _Debt_ ([`references/agents-section.md`](references/agents-section.md) defines them). Check each claim against the diff: the change sits in the module named, the reuse search was real, the interface grew only as stated. A missing note is the first finding.
 3. **Answer every red flag for every item from step 1.** Answer duplication questions with a search for the literal, idiom or name the new code uses, never from memory. Done means every item has every question answered, and every yes has its fix applied (your diff) or a review comment that quotes the question and the fix (someone else's).
 4. **Sort findings into fixes and debt.** A red flag the diff introduces is fixed in the diff. A red flag already on the base that the diff only touches is debt: write a refactor proposal. Fix debt inside the diff only when the task would otherwise extend it and the developer agreed.

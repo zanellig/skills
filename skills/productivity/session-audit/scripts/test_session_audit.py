@@ -1,5 +1,5 @@
 """Run: python3 -I skills/productivity/session-audit/scripts/test_session_audit.py"""
-import contextlib, io, json, os, sys, tempfile, unittest
+import contextlib, io, json, os, subprocess, sys, tempfile, unittest
 from unittest import mock
 
 sys.dont_write_bytecode = True
@@ -8,14 +8,14 @@ import check_cites, digest, extract, stats
 
 
 def read(path):
-    with open(path) as f:
+    with open(path, encoding='utf-8') as f:
         return f.read()
 
 
 def write(path, events):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, 'w') as f:
-        f.writelines(json.dumps(e) + '\n' for e in events)
+    with open(path, 'w', encoding='utf-8') as f:
+        f.writelines(json.dumps(e, ensure_ascii=False) + '\n' for e in events)
 
 
 def user(text, ts, origin=None, uuid=None, cwd='/work/app'):
@@ -81,7 +81,7 @@ class SessionAudit(unittest.TestCase):
                 [('t1', 'Plan the refactor', '2026-10-24T10:00:01Z'), ('t2', 'Start with the parser', '2026-10-25T10:00:00Z')])
         rollout(f'{self.home}/.work-ai/sessions/2026/10/25/rollout-same-words.jsonl', 'cx3', '/work/app',
                 [('t9', 'Plan the refactor', '2026-10-25T11:00:00Z'), ('t10', 'Start with the parser', '2026-10-25T11:01:00Z')])
-        self.env = mock.patch.dict(os.environ, {'HOME': self.home, 'CODEX_HOME': '', 'CLAUDE_CONFIG_DIR': '',
+        self.env = mock.patch.dict(os.environ, {'HOME': self.home, 'USERPROFILE': self.home, 'CODEX_HOME': '', 'CLAUDE_CONFIG_DIR': '',
                                                 'XDG_CONFIG_HOME': '', 'XDG_DATA_HOME': ''})
         self.env.start()
         self.umask = os.umask(0o022)
@@ -113,6 +113,23 @@ class SessionAudit(unittest.TestCase):
         s, _ = self.extract('--health-check', 'Are you up')
         self.assertEqual(s['ping.jsonl']['kind'], 'interactive')
 
+    def test_accented_health_check_is_recognised(self):
+        write(f'{self.home}/.claude/projects/-work-app/ping-es.jsonl', [user('Respondé únicamente DISPONIBLE', '2026-10-22T10:00:00Z')])
+        s, _ = self.extract()
+        self.assertEqual(s['ping-es.jsonl']['kind'], 'healthcheck')
+
+    def test_windows_paths_and_shell_are_counted(self):
+        base = r'C:\Users\dev\.agents\skills'
+        e = bash('git push origin x', '2026-10-22T10:01:00Z')
+        e['message']['content'][0]['name'] = 'PowerShell'
+        e['message']['content'].append({'type': 'tool_use', 'name': 'Read', 'input': {'file_path': rf'{base}\commit\SKILL.md'}})
+        write(f'{self.home}/.claude/projects/-work-app/win.jsonl', [
+            user('Push the branch', '2026-10-22T10:00:00Z'), e,
+            user(f'Base directory for this skill: {base}\\pr\n\nBody', '2026-10-22T10:02:00Z')])
+        s, _ = self.extract()
+        r = s['win.jsonl']
+        self.assertEqual((r['cmd_tags'], r['skills_read'], r['skills_injected']), ({'push': 1}, ['commit'], ['pr']))
+
     def test_date_range(self):
         s, _ = self.extract('--since', '2026-10-22', '--until', '2026-10-23')
         self.assertEqual(sorted(s), ['audit.jsonl', 'commit.jsonl', 'greet.jsonl', 'ping.jsonl', 'sec.jsonl'])
@@ -123,7 +140,7 @@ class SessionAudit(unittest.TestCase):
 
     def test_codex_replies_reach_the_next_turn(self):
         path = f'{self.home}/.work-ai/sessions/2026/10/24/rollout-x.jsonl'
-        with open(path, 'a') as f:
+        with open(path, 'a', encoding='utf-8') as f:
             for e in ({'type': 'response_item', 'timestamp': '2026-10-24T10:00:02Z', 'payload': {'type': 'message', 'role': 'assistant',
                        'content': [{'type': 'output_text', 'text': 'Start with the parser.'}]}},
                       {'type': 'response_item', 'timestamp': '2026-10-24T10:00:03Z', 'payload': {'type': 'message', 'role': 'user',
@@ -140,6 +157,12 @@ class SessionAudit(unittest.TestCase):
         os.makedirs(dig)
         with contextlib.redirect_stdout(io.StringIO()):
             digest.main([self.out, dig])
+        if os.name == 'nt':
+            for d in (self.out, dig):
+                acl = subprocess.run(['icacls', d], capture_output=True, text=True, check=True).stdout
+                self.assertNotIn('(I)', acl, 'inherits access from its parent')
+                self.assertEqual(acl.count('(F)'), 3, acl)  # SYSTEM, Administrators and the user
+            return
         for d in (self.out, dig):
             self.assertEqual(os.stat(d).st_mode & 0o777, 0o700, d)
         for f in os.listdir(self.out):
@@ -187,10 +210,10 @@ class SessionAudit(unittest.TestCase):
         write(f'{self.home}/.nothing/projects/readme.txt', [])
         s, _ = self.extract('--since', '2026-10-24')
         self.assertEqual(sorted(s), ['alt.jsonl', 'rollout-fork.jsonl', 'rollout-same-words.jsonl', 'rollout-x.jsonl'])
-        out = self.printed.getvalue()
-        self.assertIn(f'claude {self.home}/.config/claude-work: 1 sessions, 2026-10-26 to 2026-10-26', out)
-        self.assertIn(f'claude {self.home}/.claude: 0 sessions', out)
-        self.assertIn(f'codex {self.home}/.work-ai: 3 sessions, 2026-10-24 to 2026-10-25', out)
+        out, home = self.printed.getvalue(), extract.slashes(self.home)
+        self.assertIn(f'claude {home}/.config/claude-work: 1 sessions, 2026-10-26 to 2026-10-26', out)
+        self.assertIn(f'claude {home}/.claude: 0 sessions', out)
+        self.assertIn(f'codex {home}/.work-ai: 3 sessions, 2026-10-24 to 2026-10-25', out)
         self.assertNotIn('.work-ai-link', out)
         self.assertNotIn('.nothing', out)
 
@@ -231,7 +254,7 @@ class SessionAudit(unittest.TestCase):
         n = len(json.loads(read(f'{self.out}/session_index.json')))
         have = [int(l.split()[1][1:]) for l in read(f'{audit}/digests/c01-claude.md').splitlines() if l.startswith('### S')]
         good, bad = have[0], n + 50
-        with open(f'{audit}/findings/c01-claude.md', 'w') as f:
+        with open(f'{audit}/findings/c01-claude.md', 'w', encoding='utf-8') as f:
             f.write(f'Pattern one (S{good}).\nPattern two (S{bad}).\n')
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
@@ -239,10 +262,10 @@ class SessionAudit(unittest.TestCase):
         self.assertIn(f'c01-claude.md:2: S{bad}', out.getvalue())
         self.assertIn('relaunch: s01-gpt', out.getvalue())
         self.assertEqual(json.loads(read(f'{audit}/digests/status.json'))['c01-claude'], 'done')
-        with open(f'{audit}/findings/c01-claude.md', 'w') as f:
+        with open(f'{audit}/findings/c01-claude.md', 'w', encoding='utf-8') as f:
             f.write(f'Pattern one (S{good}).\n')
         report = os.path.join(audit, 'report.html')
-        with open(report, 'w') as f:
+        with open(report, 'w', encoding='utf-8') as f:
             f.write(f'<p>S{good}</p><p>S{bad}</p>')
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(check_cites.main([audit]), 0)
@@ -252,9 +275,9 @@ class SessionAudit(unittest.TestCase):
         audit = os.path.join(self.tmp.name, 'audit')
         os.makedirs(f'{audit}/digests')
         os.makedirs(f'{audit}/findings')
-        with open(f'{audit}/digests/c01-claude.md', 'w') as f:
+        with open(f'{audit}/digests/c01-claude.md', 'w', encoding='utf-8') as f:
             f.write('### S1 | x\n### S3 | y\n')
-        with open(f'{audit}/findings/c01-claude.md', 'w') as f:
+        with open(f'{audit}/findings/c01-claude.md', 'w', encoding='utf-8') as f:
             f.write('Pattern (S1–S3).\n')
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
@@ -269,7 +292,7 @@ class SessionAudit(unittest.TestCase):
             digest.main([self.out, f'{audit}/digests'])
         os.makedirs(f'{audit}/findings')
         name = next(n for n in json.loads(read(f'{audit}/digests/status.json')) if 'fake' in read(f'{audit}/digests/{n}.md'))
-        with open(f'{audit}/findings/{name}.md', 'w') as f:
+        with open(f'{audit}/findings/{name}.md', 'w', encoding='utf-8') as f:
             f.write('Pattern (S999).\n')
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(check_cites.main([audit]), 1)

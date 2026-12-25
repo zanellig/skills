@@ -17,12 +17,12 @@ def ts(s):
 
 
 def proj(p):
-    parts = (p or '?').replace(os.path.expanduser('~'), '~').split('/')
+    parts = (p or '?').replace(os.path.expanduser('~').replace(os.sep, '/'), '~').split('/')
     return '/'.join(parts[:4])
 
 
 def jsonl(path):
-    with open(path) as f:
+    with open(path, encoding='utf-8') as f:
         return [json.loads(l) for l in f]
 
 
@@ -85,7 +85,7 @@ def main(out):
         'compactions': sum(r['compactions'] for r in I),
         'sessions_with_cmd': {k: sum(1 for r in I if r['cmd_tags'].get(k)) for k in ('pr_create', 'commit', 'push', 'test', 'typecheck', 'worktree', 'codex_exec', 'claude_p')},
     }
-    with open(f'{out}/stats.json', 'w') as f:
+    with open(f'{out}/stats.json', 'w', encoding='utf-8') as f:
         json.dump(stats, f, indent=1)
     return stats
 

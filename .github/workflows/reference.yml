@@ -16,3 +16,9 @@ jobs:
       - run: skills/misc/sudo-escalation/scripts/test.sh
       - run: python3 -I skills/productivity/session-audit/scripts/test_session_audit.py
       - run: bun scripts/gen-reference.mjs --check
+
+  session-audit-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -I skills/productivity/session-audit/scripts/test_session_audit.py

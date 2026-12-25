@@ -12,7 +12,7 @@ Kinds: interactive, headless, or one of the excluded subagent, healthcheck, self
 greeting, machine, empty, fork (merged into the session it resumed).
 Dates are UTC and inclusive; a session is kept when its span from first to last event overlaps the range.
 """
-import argparse, collections, glob, json, os, re
+import argparse, collections, glob, json, os, re, subprocess
 
 COUNTERS = ('tools', 'mcp', 'cmd_tags', 'models')
 LISTS = ('skills_tool', 'skills_injected', 'skills_read', 'skills_mentioned', 'slash', 'subagents')
@@ -37,7 +37,7 @@ MACHINE = (
     ('harness', re.compile(r'^<([\w-]+)[^>]*>.*</\1>$', re.S)),
 )
 MACHINE_ORIGINS = ('task-notification', 'auto-continuation')
-SKILL_READ = re.compile(r'/skills/([\w.:-]+)/SKILL\.md')
+SKILL_READ = re.compile(r'[\\/]skills[\\/]+([\w.:-]+)[\\/]+SKILL\.md')
 CMD_TAGS = {
     'pr_create': re.compile(r'\bgh pr create\b'), 'pr_view': re.compile(r'\bgh (pr|issue|api|run)\b'),
     'commit': re.compile(r'\bgit commit\b'), 'push': re.compile(r'\bgit push\b'),
@@ -50,8 +50,23 @@ CMD_TAGS = {
 }
 
 
+def slashes(path):
+    """The path with forward slashes on every platform: the one form stored, printed and compared."""
+    return path.replace(os.sep, '/')
+
+
+def private_dir(path):
+    """Create the dir, or take over an existing one, so only this user (and the OS administrators) can open it."""
+    os.makedirs(path, exist_ok=True)
+    if os.name == 'nt':  # chmod sets no access rights here; SYSTEM and Administrators go by SID, since their names are localised
+        subprocess.run(['icacls', path, '/inheritance:r', '/grant:r', '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F',
+                        f'{os.getlogin()}:(OI)(CI)F'], check=True, capture_output=True)
+    else:
+        os.chmod(path, 0o700)
+
+
 def lines(path):
-    with open(path, errors='ignore') as f:
+    with open(path, encoding='utf-8', errors='ignore') as f:
         yield from f
 
 
@@ -119,6 +134,11 @@ def add_turn(r, x, ts, imgs, label=None):
     r['last_assistant'] = ''
 
 
+def injected_skill(x):
+    """The skill's name: the last part of the folder named on the first line."""
+    return re.split(r'[\\/]', x.split('\n')[0].strip())[-1]
+
+
 def user_text(r, x, ts, imgs, origin=None):
     """Route one text block of a user message: drop, count, or record as a human or machine turn."""
     x = SR.sub('', x).strip()
@@ -129,7 +149,7 @@ def user_text(r, x, ts, imgs, origin=None):
     elif x.startswith('This session is being continued'):
         r['compactions'] += 1
     elif x.startswith('Base directory for this skill:'):
-        r['skills_injected'].append(x.split('\n')[0].rsplit('/', 1)[-1])
+        r['skills_injected'].append(injected_skill(x))
     elif x.startswith('<skill>'):
         m = re.search(r'<name>([^<]+)</name>', x)
         r['skills_injected'].append(m.group(1) if m else '?')
@@ -153,7 +173,7 @@ def claude_session(path):
         t, ts = e.get('type'), e.get('timestamp')
         seen(r, ts)
         r['entrypoint'] = r['entrypoint'] or e.get('entrypoint')
-        r['project'] = r['project'] or e.get('cwd')
+        r['project'] = r['project'] or slashes(e.get('cwd') or '') or None
         if t == 'custom-title':
             r['title'] = e.get('customTitle')
         m = e.get('message') if isinstance(e.get('message'), dict) else {}
@@ -177,7 +197,7 @@ def claude_session(path):
                     if name.endswith('delegate_task'):
                         tgt = inp.get('target') or {}
                         r['subagents'].append(f"t3:{tgt.get('provider', '?')}/{tgt.get('model', '?')}")
-                    if name == 'Bash':
+                    if name in ('Bash', 'PowerShell'):
                         tag_cmd(r, inp.get('command', ''))
                     if name == 'Read':
                         r['skills_read'] += SKILL_READ.findall(inp.get('file_path', ''))
@@ -190,7 +210,7 @@ def claude_session(path):
             if e.get('isMeta'):
                 for x in texts(content):
                     if x.startswith('Base directory for this skill:'):
-                        r['skills_injected'].append(x.split('\n')[0].rsplit('/', 1)[-1])
+                        r['skills_injected'].append(injected_skill(x))
                 continue
             kind = (e.get('origin') or {}).get('kind')
             imgs = n_images(content)
@@ -210,7 +230,7 @@ def codex_session(path, names):
         if t == 'turn_context' or t == 'event_msg' and p.get('type') == 'task_started':
             r['key'] = p.get('turn_id') or r['key']  # a fork replays its parent's turns under the same turn ids
         if t == 'session_meta':
-            r['id'], r['project'] = p.get('id') or r['id'], p.get('cwd')
+            r['id'], r['project'] = p.get('id') or r['id'], slashes(p.get('cwd') or '') or None
             src = p.get('source')
             r['entrypoint'] = f"{p.get('originator')}|{'subagent' if isinstance(src, dict) else src}"
             r['title'] = names.get(p.get('id'))
@@ -280,7 +300,7 @@ def find_homes(src, override, cands):
         h = os.path.abspath(os.path.expanduser(h))
         if os.path.isdir(h) and os.path.realpath(h) not in real:
             real.add(os.path.realpath(h))
-            out.append(h)
+            out.append(slashes(h))
     return out
 
 
@@ -291,7 +311,7 @@ def session_paths(homes):
     for h in homes['codex']:
         paths += [('codex', h, p) for p in glob.glob(f'{glob.escape(h)}/sessions/**/*.jsonl', recursive=True)
                   + glob.glob(f'{glob.escape(h)}/archived_sessions/*.jsonl')]
-    return paths
+    return [(src, h, slashes(p)) for src, h, p in paths]
 
 
 def is_headless(r):
@@ -309,7 +329,7 @@ def classify(r, health, self_prompts, out_dir):
         return 'empty'
     if all(t.lstrip().startswith(health) for t in turns):
         return 'healthcheck'
-    if first.startswith(self_prompts) or any(d in first for d in out_dir):
+    if first.startswith(self_prompts) or any(d in slashes(first) for d in out_dir):
         return 'self'
     if first.startswith(GUARDIAN):
         return 'guardian'
@@ -368,11 +388,10 @@ def main(argv=None):
     ap.add_argument('--claude-home', action='append', default=[], help='a Claude Code home to read (repeatable; replaces the lookup)')
     ap.add_argument('--codex-home', action='append', default=[], help='a Codex home to read (repeatable; replaces the lookup)')
     a = ap.parse_args(argv)
-    home = os.path.expanduser('~')
-    out = os.path.abspath(a.out_dir)
+    home = slashes(os.path.expanduser('~'))
+    out = slashes(os.path.abspath(a.out_dir))
     os.umask(0o077)  # raw conversations: owner-only files and dirs
-    os.makedirs(out, exist_ok=True)
-    os.chmod(out, 0o700)
+    private_dir(out)
     cands = candidates(home)
     homes = {'claude': find_homes('claude', a.claude_home, cands), 'codex': find_homes('codex', a.codex_home, cands)}
     names = {}
@@ -393,7 +412,7 @@ def main(argv=None):
         r['kind'] = classify(r, tuple(a.health_check), SELF + tuple(a.self_prompt), {out, out.replace(home, '~')})
         rs.append(r)
     merge_forks(rs)
-    with open(f'{out}/sessions.jsonl', 'w') as so, open(f'{out}/turns.jsonl', 'w') as to:
+    with open(f'{out}/sessions.jsonl', 'w', encoding='utf-8') as so, open(f'{out}/turns.jsonl', 'w', encoding='utf-8') as to:
         for r in rs:
             turns = r.pop('user_turns')
             for k in ('last_assistant', 'marks', 'key'):

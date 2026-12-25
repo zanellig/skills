@@ -35,13 +35,13 @@ Communication to and from subagents should be sparse. Communicate primarily thro
    - confirms its worktree is based on the integration branch before starting, and resets onto it if not;
    - builds the ticket test-first: a failing test for each behaviour, then the code that passes it;
    - keeps its code in the home its row names, and stops to report back when the ticket needs a home or interface the row lacks;
-   - merges the integration branch tip into its own branch before reporting done, and reports a design note (_Home_, _Reuse_, _Interface_, _Debt_) as the `design-review` skill defines it
+   - merges the integration branch tip into its own branch before reporting done, and reports a design note: _Home_ (the module that owns the change), _Reuse_ (existing code it built on, or what it searched for), _Interface_ (what callers must now learn) and _Debt_ (design problems already in the code it touched)
 
-6. Once an **implementer subagent** completes, hand its branch to a **merger subagent**. The merger runs the repo's structure checks and the `design-review` skill on the branch against the integration tip, and merges only when both pass. A finding goes back to a fresh implementer for that ticket, with the finding as its brief; the ticket stays off the integration branch until it passes.
+6. Once an **implementer subagent** completes, hand its branch to a **merger subagent**. The merger runs the repo's structure checks, then a **design review** of the branch against the integration tip, and merges only when both pass. The design review uses the `design-review` skill when it is installed. Otherwise it checks every claim in the design note against the diff and looks for code outside its home, a second copy of something the repo already has, and interfaces wider than their callers need. A finding goes back to a fresh implementer for that ticket, with the finding as its brief; the ticket stays off the integration branch until it passes.
 
 7. If this changes the **frontier** of available tickets, kick off more **implementer subagents** for the new tickets. Start a ticket alongside the running ones only when its home differs from every running ticket's home; a ticket that shares a home waits for that ticket's merge, so it starts from the merged code.
 
-8. Once all tickets are complete, run the `design-review` skill on the whole integration branch against its base, then call the Skill tool with `code-review` on it. Fix all issues raised by both reviews in a single fresh **implementer subagent**.
+8. Once all tickets are complete, run the same design review on the whole integration branch against its base, then call the Skill tool with `code-review` on it. Fix all issues raised by both reviews in a single fresh **implementer subagent**.
 
 9. If a draft PR exists, mark it ready for review. Otherwise, resolve each ticket the way the issue tracker closes work, and report the integration branch.
 

@@ -59,8 +59,10 @@ def private_dir(path):
     """Create the dir, or take over an existing one, so only this user (and the OS administrators) can open it."""
     os.makedirs(path, exist_ok=True)
     if os.name == 'nt':  # chmod sets no access rights here; SYSTEM and Administrators go by SID, since their names are localised
-        subprocess.run(['icacls', path, '/inheritance:r', '/grant:r', '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F',
-                        f'{os.getlogin()}:(OI)(CI)F'], check=True, capture_output=True)
+        # Drop the dir's own entries, then the inherited ones, so nobody named before keeps access; then grant.
+        for args in (['/reset'], ['/inheritance:r'],
+                     ['/grant', '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F', f'{os.getlogin()}:(OI)(CI)F']):
+            subprocess.run(['icacls', path, *args], check=True, capture_output=True)
     else:
         os.chmod(path, 0o700)
 

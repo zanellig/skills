@@ -1,5 +1,5 @@
 """Run: python3 -I skills/productivity/session-audit/scripts/test_session_audit.py"""
-import contextlib, io, json, os, subprocess, sys, tempfile, unittest
+import contextlib, io, json, os, re, subprocess, sys, tempfile, unittest
 from unittest import mock
 
 sys.dont_write_bytecode = True
@@ -40,6 +40,18 @@ def rollout(path, sid, cwd, turns):
         events += [{'type': 'event_msg', 'timestamp': ts, 'payload': {'type': 'task_started', 'turn_id': turn_id}},
                    {'type': 'response_item', 'timestamp': ts, 'payload': {'type': 'message', 'role': 'user', 'content': [{'type': 'input_text', 'text': text}]}}]
     write(path, events)
+
+
+def icacls(*args):
+    return subprocess.run(['icacls', *args], capture_output=True, check=True)
+
+
+def trustees(path):
+    """Who the ACLs of the dir and everything in it name, by SID or SDDL alias, since account names are localised."""
+    with tempfile.TemporaryDirectory() as tmp:
+        icacls(path, '/save', f'{tmp}/acl', '/T')
+        with open(f'{tmp}/acl', encoding='utf-16-le') as f:
+            return set(re.findall(r';([^;()]+)\)', f.read()))
 
 
 class SessionAudit(unittest.TestCase):
@@ -155,13 +167,16 @@ class SessionAudit(unittest.TestCase):
         self.extract()
         dig = os.path.join(self.tmp.name, 'audit', 'digests')
         os.makedirs(dig)
+        if os.name == 'nt':  # Everyone can read: inherited by both dirs, and granted on one of them directly
+            for d in (os.path.dirname(self.out), self.out):
+                icacls(d, '/grant', '*S-1-1-0:(OI)(CI)RX')
+            self.extract()
         with contextlib.redirect_stdout(io.StringIO()):
             digest.main([self.out, dig])
         if os.name == 'nt':
+            me = re.search(r'S-1-[\d-]+', subprocess.run(['whoami', '/user'], capture_output=True, text=True, check=True).stdout).group()
             for d in (self.out, dig):
-                acl = subprocess.run(['icacls', d], capture_output=True, text=True, check=True).stdout
-                self.assertNotIn('(I)', acl, 'inherits access from its parent')
-                self.assertEqual(acl.count('(F)'), 3, acl)  # SYSTEM, Administrators and the user
+                self.assertEqual(trustees(d), {'SY', 'BA', 'LA' if me.endswith('-500') else me}, d)
             return
         for d in (self.out, dig):
             self.assertEqual(os.stat(d).st_mode & 0o777, 0o700, d)

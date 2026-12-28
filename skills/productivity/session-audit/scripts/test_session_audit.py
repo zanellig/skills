@@ -142,6 +142,17 @@ class SessionAudit(unittest.TestCase):
         r = s['win.jsonl']
         self.assertEqual((r['cmd_tags'], r['skills_read'], r['skills_injected']), ({'push': 1}, ['commit'], ['pr']))
 
+    def test_audit_dir_is_recognised_in_any_spelling_the_platform_accepts(self):
+        nt = os.name == 'nt'
+        named = os.path.join(self.home, '.agents', 'Audit', 'out')
+        self.out = named.lower() if nt else named
+        prompts = {'exact': named, 'tilde': '~/.agents/Audit/out', 'other-case': named.swapcase()}
+        for name, path in prompts.items():
+            write(f'{self.home}/.claude/projects/-work-app/{name}.jsonl', [user(f'Read {path}/sessions.jsonl', '2026-10-22T10:00:00Z')])
+        s, _ = self.extract()
+        self.assertEqual({n: s[f'{n}.jsonl']['kind'] for n in prompts},
+                         {'exact': 'self', 'tilde': 'self', 'other-case': 'self' if nt else 'interactive'})
+
     def test_date_range(self):
         s, _ = self.extract('--since', '2026-10-22', '--until', '2026-10-23')
         self.assertEqual(sorted(s), ['audit.jsonl', 'commit.jsonl', 'greet.jsonl', 'ping.jsonl', 'sec.jsonl'])

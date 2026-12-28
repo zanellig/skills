@@ -321,7 +321,7 @@ def is_headless(r):
     return ep == 'sdk-cli' or ep.startswith('codex_exec')
 
 
-def classify(r, health, self_prompts, out_dir):
+def classify(r, health, self_prompts, out_names):
     turns = [u['text'] for u in r['user_turns']]
     human = [u['text'] for u in r['user_turns'] if not u['machine']]
     first = turns[0].lstrip() if turns else ''
@@ -331,7 +331,7 @@ def classify(r, health, self_prompts, out_dir):
         return 'empty'
     if all(t.lstrip().startswith(health) for t in turns):
         return 'healthcheck'
-    if first.startswith(self_prompts) or any(d in slashes(first) for d in out_dir):
+    if first.startswith(self_prompts) or any(d in os.path.normcase(first) for d in out_names):
         return 'self'
     if first.startswith(GUARDIAN):
         return 'guardian'
@@ -394,6 +394,8 @@ def main(argv=None):
     out = slashes(os.path.abspath(a.out_dir))
     os.umask(0o077)  # raw conversations: owner-only files and dirs
     private_dir(out)
+    # normcase: Windows ignores letter case and slash direction in paths; elsewhere it changes nothing.
+    out_names = {os.path.normcase(out), os.path.normcase(out).replace(os.path.normcase(home), '~')}
     cands = candidates(home)
     homes = {'claude': find_homes('claude', a.claude_home, cands), 'codex': find_homes('codex', a.codex_home, cands)}
     names = {}
@@ -411,7 +413,7 @@ def main(argv=None):
         if is_headless(r):
             for u in r['user_turns']:
                 u['machine'] = u['machine'] or 'agent-prompt'
-        r['kind'] = classify(r, tuple(a.health_check), SELF + tuple(a.self_prompt), {out, out.replace(home, '~')})
+        r['kind'] = classify(r, tuple(a.health_check), SELF + tuple(a.self_prompt), out_names)
         rs.append(r)
     merge_forks(rs)
     with open(f'{out}/sessions.jsonl', 'w', encoding='utf-8') as so, open(f'{out}/turns.jsonl', 'w', encoding='utf-8') as to:

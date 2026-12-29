@@ -32,7 +32,7 @@ Communication to and from subagents should be sparse. Communicate primarily thro
 4. Create the integration branch. If the issue tracker closes work through PRs, or the user asks for one, open a draft PR after the first merge in step 6 (a branch with no commits ahead of main can't open one), marked as closing the spec and tickets. Put the placement table in its body.
 
 5. Use a fresh **implementer subagent** for each ticket, each in its own worktree on its own branch, with a pointer to its placement row. Each implementer subagent:
-   - confirms its worktree is based on the integration branch before starting, and resets onto it if not;
+   - confirms its worktree is based on the integration branch before starting, and resets onto it if not, or merges it in when the branch already holds work;
    - builds the ticket test-first: a failing test for each behaviour, then the code that passes it;
    - keeps its code in the home its row names, and stops to report back when the ticket needs a home or interface the row lacks;
    - merges the integration branch tip into its own branch before reporting done, and reports a design note: _Home_ (the module that owns the change), _Reuse_ (existing code it built on, or what it searched for), _Interface_ (what callers must now learn) and _Debt_ (design problems already in the code it touched)

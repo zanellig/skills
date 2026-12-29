@@ -11,7 +11,8 @@ import argparse, json, os, re, sys
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves it out
-from extract import private_dir, slashes
+from extract import slashes
+from private_files import private_dir, replacing
 
 HOME = os.path.expanduser('~')
 SEC = re.compile(r'\b(vuln\w*|CVE|exploit\w*|pentest\w*|penetration|security|seguridad|vulnerab\w*|XSS|CSRF|SSRF|injection|inyecci\w+|'
@@ -97,9 +98,9 @@ def main(argv=None):
         index[f'S{i}'] = r['path']
         text = render(i, r, turns[r['path']])
         items.append((text, bool(SEC.search(text)), r['first_ts'] or ''))
-    with open(f'{a.out_dir}/session_index.json', 'w', encoding='utf-8') as f:
-        json.dump(index, f)
     private_dir(a.digest_dir)
+    with replacing(f'{a.out_dir}/session_index.json') as f:
+        json.dump(index, f)
     files = {}
     for k, ch in enumerate(chunk([t for t in items if t[1]], a.chunk_chars), 1):
         files[f's{k:02d}-gpt'] = ch

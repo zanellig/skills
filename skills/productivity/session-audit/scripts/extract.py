@@ -12,11 +12,16 @@ Kinds: interactive, headless, or one of the excluded subagent, healthcheck, self
 greeting, machine, empty, fork (merged into the session it resumed).
 Dates are UTC and inclusive; a session is kept when its span from first to last event overlaps the range.
 """
-import argparse, collections, glob, json, os, re, subprocess
+import argparse, collections, glob, json, os, re, sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves it out
+from private_files import private_dir, replacing
 
 COUNTERS = ('tools', 'mcp', 'cmd_tags', 'models')
 LISTS = ('skills_tool', 'skills_injected', 'skills_read', 'skills_mentioned', 'slash', 'subagents')
 INTS = ('interrupts', 'rejections', 'images', 'compactions')
+OUT_FILES = ('sessions.jsonl', 'turns.jsonl', 'stats.json', 'session_index.json')  # the last two come from stats.py and digest.py
 SKIP = {'node_modules', '.cache', 'cache', 'Cache', '.git', '.npm', '.cargo', '.rustup', 'Trash', '.Trash'}
 
 HEALTH = ('Reply only with Hi', 'Respondé únicamente DISPONIBLE')
@@ -53,18 +58,6 @@ CMD_TAGS = {
 def slashes(path):
     """The path with forward slashes on every platform: the one form stored, printed and compared."""
     return path.replace(os.sep, '/')
-
-
-def private_dir(path):
-    """Create the dir, or take over an existing one, so only this user (and the OS administrators) can open it."""
-    os.makedirs(path, exist_ok=True)
-    if os.name == 'nt':  # chmod sets no access rights here; SYSTEM and Administrators go by SID, since their names are localised
-        # Drop the dir's own entries, then the inherited ones, so nobody named before keeps access; then grant.
-        for args in (['/reset'], ['/inheritance:r'],
-                     ['/grant', '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F', f'{os.getlogin()}:(OI)(CI)F']):
-            subprocess.run(['icacls', path, *args], check=True, capture_output=True)
-    else:
-        os.chmod(path, 0o700)
 
 
 def lines(path):
@@ -393,7 +386,7 @@ def main(argv=None):
     home = slashes(os.path.expanduser('~'))
     out = slashes(os.path.abspath(a.out_dir))
     os.umask(0o077)  # raw conversations: owner-only files and dirs
-    private_dir(out)
+    private_dir(out, old_files=OUT_FILES)
     # normcase: Windows ignores letter case and slash direction in paths; elsewhere it changes nothing.
     out_names = {os.path.normcase(out), os.path.normcase(out).replace(os.path.normcase(home), '~')}
     cands = candidates(home)
@@ -416,7 +409,7 @@ def main(argv=None):
         r['kind'] = classify(r, tuple(a.health_check), SELF + tuple(a.self_prompt), out_names)
         rs.append(r)
     merge_forks(rs)
-    with open(f'{out}/sessions.jsonl', 'w', encoding='utf-8') as so, open(f'{out}/turns.jsonl', 'w', encoding='utf-8') as to:
+    with replacing(f'{out}/sessions.jsonl') as so, replacing(f'{out}/turns.jsonl') as to:
         for r in rs:
             turns = r.pop('user_turns')
             for k in ('last_assistant', 'marks', 'key'):

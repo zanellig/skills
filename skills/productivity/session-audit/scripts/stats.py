@@ -8,6 +8,10 @@ weekdays are in local time.
 import collections, json, os, sys
 from datetime import datetime
 
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves it out
+from private_files import replacing
+
 C = collections.Counter
 SRC = ('claude', 'codex')
 
@@ -85,7 +89,7 @@ def main(out):
         'compactions': sum(r['compactions'] for r in I),
         'sessions_with_cmd': {k: sum(1 for r in I if r['cmd_tags'].get(k)) for k in ('pr_create', 'commit', 'push', 'test', 'typecheck', 'worktree', 'codex_exec', 'claude_p')},
     }
-    with open(f'{out}/stats.json', 'w', encoding='utf-8') as f:
+    with replacing(f'{out}/stats.json') as f:
         json.dump(stats, f, indent=1)
     return stats
 

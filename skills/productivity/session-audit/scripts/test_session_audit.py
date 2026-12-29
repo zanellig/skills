@@ -42,16 +42,29 @@ def rollout(path, sid, cwd, turns):
     write(path, events)
 
 
-def icacls(*args):
-    return subprocess.run(['icacls', *args], capture_output=True, check=True)
+def icacls(path, *args):
+    return subprocess.run(['icacls', '\\\\?\\' + os.path.abspath(path), *args], capture_output=True, check=True)
+
+
+def share(path):
+    """Let everyone read it: the access an audit must take away."""
+    if os.name == 'nt':
+        icacls(path, '/grant', '*S-1-1-0:(OI)(CI)RX' if os.path.isdir(path) else '*S-1-1-0:R')
+    else:
+        os.chmod(path, 0o755 if os.path.isdir(path) else 0o644)
 
 
 def trustees(path):
-    """Who the ACLs of the dir and everything in it name, by SID or SDDL alias, since account names are localised."""
+    """Who its ACL names, by SID or SDDL alias, since account names are localised."""
     with tempfile.TemporaryDirectory() as tmp:
-        icacls(path, '/save', f'{tmp}/acl', '/T')
+        icacls(path, '/save', f'{tmp}/acl')
         with open(f'{tmp}/acl', encoding='utf-16-le') as f:
             return set(re.findall(r';([^;()]+)\)', f.read()))
+
+
+if os.name == 'nt':
+    ME = re.search(r'S-1-[\d-]+', subprocess.run(['whoami', '/user'], capture_output=True, text=True, check=True).stdout).group()
+    ME = 'LA' if ME.endswith('-500') else ME
 
 
 class SessionAudit(unittest.TestCase):
@@ -172,29 +185,93 @@ class SessionAudit(unittest.TestCase):
         _, t = self.extract()
         self.assertEqual(t['rollout-x.jsonl'][1]['prev_assistant'], 'Start with the parser.')
 
-    def test_audit_files_are_owner_only(self):
-        os.makedirs(self.out)
-        os.chmod(self.out, 0o755)
-        self.extract()
-        dig = os.path.join(self.tmp.name, 'audit', 'digests')
-        os.makedirs(dig)
-        if os.name == 'nt':  # Everyone can read: inherited by both dirs, and granted on one of them directly
-            for d in (os.path.dirname(self.out), self.out):
-                icacls(d, '/grant', '*S-1-1-0:(OI)(CI)RX')
-            self.extract()
+    def digest(self):
+        self.dig = os.path.join(os.path.dirname(self.out), 'digests')
         with contextlib.redirect_stdout(io.StringIO()):
-            digest.main([self.out, dig])
-        if os.name == 'nt':
-            me = re.search(r'S-1-[\d-]+', subprocess.run(['whoami', '/user'], capture_output=True, text=True, check=True).stdout).group()
-            for d in (self.out, dig):
-                self.assertEqual(trustees(d), {'SY', 'BA', 'LA' if me.endswith('-500') else me}, d)
-            return
-        for d in (self.out, dig):
-            self.assertEqual(os.stat(d).st_mode & 0o777, 0o700, d)
-        for f in os.listdir(self.out):
-            self.assertEqual(os.stat(f'{self.out}/{f}').st_mode & 0o777, 0o600, f)
-        for f in os.listdir(dig):
-            self.assertEqual(os.stat(f'{dig}/{f}').st_mode & 0o777, 0o600, f)
+            digest.main([self.out, self.dig])
+
+    def assert_private(self, top):
+        """Nobody but the user (and SYSTEM and Administrators on Windows) is named on the dir or on any file in it."""
+        paths = [top, *(os.path.join(top, f) for f in os.listdir(top))]
+        self.assertGreater(len(paths), 1)
+        for p in paths:
+            if os.name == 'nt':
+                self.assertEqual(trustees(p), {'SY', 'BA', ME}, p)
+            else:
+                self.assertEqual(os.stat(p).st_mode & 0o777, 0o700 if p == top else 0o600, p)
+
+    def test_first_run_is_private(self):
+        os.makedirs(self.out)
+        for d in (os.path.dirname(self.out), self.out):  # inherited by both dirs, and granted on one of them directly
+            share(d)
+        self.extract()
+        stats.main(self.out)
+        self.digest()
+        for d in (self.out, self.dig):
+            self.assert_private(d)
+
+    def test_second_run_drops_access_granted_on_the_old_files(self):
+        os.makedirs(self.out)
+        for f in ('sessions.jsonl', 'turns.jsonl', 'stats.json', 'session_index.json', 'turns.jsonl.new'):
+            write(f'{self.out}/{f}', [])
+            share(f'{self.out}/{f}')
+        self.extract()
+        self.assert_private(self.out)
+        for f in ('stats.json', 'session_index.json'):
+            share(f'{self.out}/{f}')
+        os.umask(0o022)  # stats.py runs as its own process
+        stats.main(self.out)
+        self.digest()
+        self.assert_private(self.out)
+        self.assertNotIn('turns.jsonl.new', os.listdir(self.out))
+
+    def test_failed_permission_change_keeps_the_old_audit_private(self):
+        os.makedirs(os.path.dirname(self.out))
+        share(os.path.dirname(self.out))
+        self.extract()
+        run, calls = subprocess.run, []
+
+        def fail_at(n):
+            def fake(args, **kw):
+                calls.append(args)
+                if len(calls) == n:
+                    raise subprocess.CalledProcessError(1, args)
+                return run(args, **kw)
+            return fake
+
+        for n in (1, 2, 3):
+            calls.clear()
+            with mock.patch('subprocess.run', fail_at(n)), contextlib.suppress(subprocess.CalledProcessError):
+                self.extract()
+            self.assert_private(self.out)
+
+    def test_interrupted_write_keeps_the_old_audit_whole_and_private(self):
+        self.extract()
+        before = read(f'{self.out}/turns.jsonl')
+        share(f'{self.out}/turns.jsonl')
+        dumps, calls = json.dumps, []
+
+        def interrupted(*args, **kw):
+            calls.append(1)
+            if len(calls) == 5:
+                raise KeyboardInterrupt
+            return dumps(*args, **kw)
+
+        with mock.patch.object(extract.json, 'dumps', interrupted), self.assertRaises(KeyboardInterrupt):
+            self.extract()
+        self.assertEqual(len(calls), 5)
+        self.assert_private(self.out)
+        self.assertEqual(read(f'{self.out}/turns.jsonl'), before)
+        self.assertEqual(sorted(os.listdir(self.out)), ['sessions.jsonl', 'turns.jsonl'])
+
+    def test_long_output_path(self):
+        self.out = os.path.join(self.tmp.name, *(f'long path {i}' + '0123456789' * 5 for i in range(4)), 'Raw')
+        self.assertGreater(len(self.out), 260)
+        self.extract()
+        stats.main(self.out)
+        self.digest()
+        for d in (self.out, self.dig):
+            self.assert_private(d)
 
     def test_machine_turns_are_marked_not_counted(self):
         s, t = self.extract()

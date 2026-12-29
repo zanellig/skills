@@ -14,12 +14,12 @@ Run the repo's mechanical checks first (the structure, lint or type command its 
 
 1. **Get the scope.** Your own work: everything since the merge base with `origin/<base>`, committed or not (`git diff $(git merge-base origin/<base> HEAD)`), plus the untracked files `git status --short --untracked-files=all` lists. A pull request: its diff. A merge into an integration branch: the incoming branch against the integration tip. List every added or renamed module, file, exported name, parameter, error and constant, and every function whose body changed.
 2. **Check the design note.** The PR body, plan or implementer report states _Home_, _Reuse_, _Interface_ and _Debt_ ([`references/agents-section.md`](references/agents-section.md) defines them). Check each claim against the diff: the change sits in the module named, the reuse search was real, the interface grew only as stated. When that file requires a note for this diff and there is none, that is the first finding.
-3. **Answer every red flag for every item from step 1.** Answer duplication questions with a search for the literal, idiom or name the new code uses, never from memory. Done means every item has every question answered, and every yes has its fix applied (your diff) or a review comment that quotes the question and the fix (someone else's).
-4. **Sort findings into fixes and debt.** A red flag the diff introduces is fixed in the diff. A red flag already on the base that the diff only touches is debt: write a refactor proposal. Fix debt inside the diff only when the task would otherwise extend it and the developer agreed.
+3. **Answer every red flag for every item from step 1.** Answer duplication questions with a search for the literal, idiom or name the new code uses, never from memory.
+4. **Classify every yes, then close it.** A red flag the diff introduces is closed by its fix (your diff) or by a review comment that quotes the question and the fix (someone else's). A red flag already on the base that the diff only touches is debt, and a refactor proposal closes it. Fix debt inside the diff only when the task would otherwise extend it and the developer agreed. Done means every item has every question answered and every yes is closed.
 
 ## Red flags
 
-Each is a question; a yes calls for the fix that follows it.
+Each is a question, followed by the fix for a yes.
 
 1. **Information leakage.** Does one fact (a constant, limit, format, file layout, protocol field, call order or rule) live in two places, counting UI copy, tests, scripts and other packages? Fix: give it one home in the module that owns the concept, and import it everywhere else.
 2. **Temporal decomposition.** Is code split by when it runs (fetch, then parse, then save; inbound and outbound) rather than by the knowledge it hides? Fix: merge the pieces that share knowledge into the module that owns it.

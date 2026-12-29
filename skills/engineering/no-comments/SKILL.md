@@ -18,7 +18,7 @@ The step is done when you hold the repo path and either the file list or the bas
 
 ## 2. Spawn the reviewer
 
-Copy the files in scope, and every other file with uncommitted changes, to a new temporary directory. This **snapshot** is how step 3 tells the reviewer's edits from the user's.
+Take a **snapshot**, which is how step 3 tells the reviewer's edits from the user's. Save the output of `git status --short --untracked-files=all`, then copy every file it lists and every file in scope to a new temporary directory. A tracked file without a copy was **clean**: Git still holds its content.
 
 Spawn one subagent with a fresh context, so the reviewer has no stake in the comments you or the session wrote. Set its reasoning effort to `high`. Give it the repo path, the scope from step 1, and the absolute path of [`references/reviewer.md`](references/reviewer.md) in this skill's folder, with the instruction to read that file and follow it. Pass the file by path so its rules reach the reviewer unparaphrased.
 
@@ -28,7 +28,12 @@ Leave the scoped files alone until the reviewer replies.
 
 ## 3. Check the reviewer's work
 
-Read its report, then compare the working tree with the snapshot to see its edits. Revert or restore from the snapshot, never with Git, which would also discard the user's uncommitted work. Settle every deletion and every flag:
+Read its report, then find its edits: compare each copied file with its copy, and run the same `git status` command again to see which clean files changed. Undo an edit in the way that keeps the user's work:
+
+- A file with a copy: restore it from the copy. Git would also discard the user's uncommitted changes.
+- A clean file: run `git restore -- <file>` once the reviewer's report or commands show that the edit is its own. Otherwise leave the file as it is and name it in your report.
+
+Settle every deletion and every flag:
 
 - Revert any edit that is not a whole-comment deletion, and any edit outside the scope.
 - Restore a deleted comment only when a keep rule in the brief covers it and you can show the rule holds today.

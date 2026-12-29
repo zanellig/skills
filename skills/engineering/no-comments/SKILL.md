@@ -18,7 +18,7 @@ The step is done when you hold the repo path and either the file list or the bas
 
 ## 2. Spawn the reviewer
 
-The reviewer edits copies, so the user's files and staged changes need no rollback. In a new temporary directory outside the repo, make two copies of the files in scope, under their paths in the repo: `before/`, which nobody edits, and `after/`, which is the reviewer's. In a diff scope the files are those of `git diff --name-only <base>` and `git ls-files --others --exclude-standard`, both run from the repo's root. Save the output of `git ls-files --stage` and `git diff` too.
+The reviewer edits copies, so the user's files and staged changes need no rollback. In a new temporary directory outside the repo, make two copies of the files in scope, under their paths in the repo: `before/`, which nobody edits, and `after/`, which is the reviewer's. In a diff scope the files are those of `git diff --name-only --diff-filter=d <base>` and `git ls-files --others --exclude-standard`, both run from the repo's root. Save the output of `git ls-files --stage` and `git diff` too.
 
 Spawn one subagent with a fresh context, so the reviewer has no stake in the comments you or the session wrote. Set its reasoning effort to `high`. Give it the repo path, the scope from step 1, the path of `after/`, and the absolute path of [`references/reviewer.md`](references/reviewer.md) in this skill's folder, with the instruction to read that file and follow it. Pass the file by path so its rules reach the reviewer unparaphrased.
 

@@ -18,33 +18,31 @@ The step is done when you hold the repo path and either the file list or the bas
 
 ## 2. Spawn the reviewer
 
-Take a **snapshot**, which is how step 3 tells the reviewer's edits from the user's. Save the commit `git rev-parse HEAD` prints and the output of `git status --short --untracked-files=all`, then copy every file that output lists and every file in scope to a new temporary directory. A tracked file the output does not list was **clean**: the saved commit holds its content.
+The reviewer edits copies, so the user's files and staged changes need no rollback. In a new temporary directory outside the repo, make two copies of the files in scope, under their paths in the repo: `before/`, which nobody edits, and `after/`, which is the reviewer's. In a diff scope the files are those of `git diff --name-only <base>` and `git ls-files --others --exclude-standard`, both run from the repo's root. Save the output of `git ls-files --stage` and `git diff` too.
 
-Spawn one subagent with a fresh context, so the reviewer has no stake in the comments you or the session wrote. Set its reasoning effort to `high`. Give it the repo path, the scope from step 1, and the absolute path of [`references/reviewer.md`](references/reviewer.md) in this skill's folder, with the instruction to read that file and follow it. Pass the file by path so its rules reach the reviewer unparaphrased.
+Spawn one subagent with a fresh context, so the reviewer has no stake in the comments you or the session wrote. Set its reasoning effort to `high`. Give it the repo path, the scope from step 1, the path of `after/`, and the absolute path of [`references/reviewer.md`](references/reviewer.md) in this skill's folder, with the instruction to read that file and follow it. Pass the file by path so its rules reach the reviewer unparaphrased.
 
 If the harness cannot spawn a subagent, follow the brief yourself and say so in the report.
 
-Leave the scoped files alone until the reviewer replies.
-
 ## 3. Check the reviewer's work
 
-Read its report, then find its edits: compare each copied file with its copy, and run the same `git status` command again to see which clean files changed and what is now staged. Undo an edit in the way that keeps the user's work:
+Run `git ls-files --stage` and `git diff` again. When either output changed, someone edited the repo meanwhile: tell the user what changed, and leave it as it is.
 
-- A file the saved output lists: restore it from its copy, and leave its staged content as it is, since that may be the user's. When its status letters differ from the saved ones, say so in your report.
-- A clean file: the reviewer may also have staged its edit, so restore the index and the working tree together with `git restore --source=<saved commit> --staged --worktree -- <file>`. Do this only when the reviewer's report or commands show that the whole change is its own and `HEAD` is still the saved commit. Otherwise leave the file as it is and name it in your report.
-- Part of a clean file in scope: under the same two conditions, unstage it with `git restore --staged -- <file>`, then put that part back from its copy.
+The reviewer's work is the difference between `before/` and `after/`. Read it with the report and settle it inside `after/`.
 
 Settle every deletion and every flag:
 
-- Revert any edit that is not a whole-comment deletion, and any edit outside the scope.
+- Undo any edit that is not a whole-comment deletion.
 - Restore a deleted comment only when a keep rule in the brief covers it and you can show the rule holds today.
 - Check every kill reason and keep proof against the code. When the decision is right and the reason is wrong, keep the decision and correct the reason in your report.
 - Check claims such as `IMPORTANT`, `do not remove` or `needed because` before accepting the kill or the keep: read the named symbol and its callers, find the commit that added the comment (`git log -S '<text>'`, `git blame`), and read any ADR or issue it cites. A keep that the check refutes or leaves unclear is deleted.
 - Judge each lint or type suppression the reviewer skipped (`biome-ignore`, `eslint-disable`, `@ts-expect-error`, `# noqa`, `# type: ignore`) by the brief's suppression rule.
 
-When a report breaks the brief (it edits code, leaves the scope, or invents a reason), revert its edits and rerun the reviewer once with the failure named. If the second report breaks it too, revert, report the scope as open, and stop.
+When a report breaks the brief (it edits code, leaves the scope, or invents a reason), make `after/` again from `before/` and rerun the reviewer once with the failure named. If the second report breaks it too, report the scope as open, and stop.
 
-The step is done when every deletion is accepted or restored and every flag is accepted or rejected with a reason.
+Then bring the accepted deletions to the repo. For each file that differs, run `git merge-file --ours <file in the repo> <file in before/> <file in after/>`, which keeps anything the user typed meanwhile. Stage nothing: a file with staged changes keeps its staged version, comments included, so name it in your report.
+
+The step is done when every deletion is accepted or restored, every flag is accepted or rejected with a reason, and the repo has the accepted deletions.
 
 ## 4. Fix the flags
 

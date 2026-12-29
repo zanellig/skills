@@ -12,7 +12,7 @@ import argparse, json, os, re, sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves it out
 from extract import slashes
-from private_files import private_dir, replacing
+from private_files import private_dir, replacing, require_whole
 
 HOME = os.path.expanduser('~')
 SEC = re.compile(r'\b(vuln\w*|CVE|exploit\w*|pentest\w*|penetration|security|seguridad|vulnerab\w*|XSS|CSRF|SSRF|injection|inyecci\w+|'
@@ -90,6 +90,7 @@ def main(argv=None):
         if os.path.isdir(d) and os.listdir(d):
             sys.exit(f'{d} is not empty: its findings would cite the old S-ids. Use a fresh audit dir.')
     os.umask(0o077)  # digests hold raw conversations: owner-only files and dirs
+    require_whole(a.out_dir)
     rs = jsonl(f'{a.out_dir}/sessions.jsonl')
     turns = {d['path']: d['turns'] for d in jsonl(f'{a.out_dir}/turns.jsonl')}
     rows = sorted((r for r in rs if r['kind'] in ('interactive', 'headless')), key=lambda r: r['first_ts'] or '')
@@ -99,7 +100,7 @@ def main(argv=None):
         text = render(i, r, turns[r['path']])
         items.append((text, bool(SEC.search(text)), r['first_ts'] or ''))
     private_dir(a.digest_dir)
-    with replacing(f'{a.out_dir}/session_index.json') as f:
+    with replacing(f'{a.out_dir}/session_index.json') as [f]:
         json.dump(index, f)
     files = {}
     for k, ch in enumerate(chunk([t for t in items if t[1]], a.chunk_chars), 1):

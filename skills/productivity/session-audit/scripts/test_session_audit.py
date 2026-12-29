@@ -264,6 +264,53 @@ class SessionAudit(unittest.TestCase):
         self.assertEqual(read(f'{self.out}/turns.jsonl'), before)
         self.assertEqual(sorted(os.listdir(self.out)), ['sessions.jsonl', 'turns.jsonl'])
 
+    def killed_extract(self, module, name, call):
+        """Run extract.py as its own process, which dies at the given call of module.name."""
+        code = f"""
+import json, os, sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, {os.path.dirname(os.path.abspath(__file__))!r})
+import extract
+real, calls = {module}.{name}, []
+def dying(*args, **kw):
+    calls.append(1)
+    if len(calls) == {call}:
+        os._exit(9)
+    return real(*args, **kw)
+{module}.{name} = dying
+extract.main([{self.out!r}])
+"""
+        run = subprocess.run([sys.executable, '-I', '-c', code], capture_output=True, text=True)
+        self.assertEqual(run.returncode, 9, run.stderr)
+
+    def test_killed_run_leaves_a_whole_audit_or_one_the_next_steps_refuse(self):
+        # The new turn keeps the same set of sessions, so a mix of old and new files would raise no error by itself.
+        path = f'{self.home}/.claude/projects/-work-app/sec.jsonl'
+        for case, where, whole in (('writing', ('json', 'dumps', 5), True), ('first swap', ('os', 'replace', 1), False),
+                                   ('second swap', ('os', 'replace', 2), False)):
+            with self.subTest(case):
+                self.extract()
+                before = [read(f'{self.out}/{f}') for f in ('sessions.jsonl', 'turns.jsonl')]
+                with open(path, 'a', encoding='utf-8') as f:
+                    f.write(json.dumps(user(f'And another thing, {case}', '2026-10-23T11:00:00Z')) + '\n')
+                self.killed_extract(*where)
+                self.assert_private(self.out)
+                dig = os.path.join(self.tmp.name, case, 'digests')
+                for step in (lambda: stats.main(self.out), lambda: digest.main([self.out, dig])):
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        if whole:
+                            step()
+                            self.assertEqual([read(f'{self.out}/{f}') for f in ('sessions.jsonl', 'turns.jsonl')], before)
+                        else:
+                            with self.assertRaisesRegex(SystemExit, 'incomplete.*extract.py again'):
+                                step()
+                            self.assertFalse(os.path.exists(dig))
+                self.extract()
+                with contextlib.redirect_stdout(io.StringIO()):
+                    stats.main(self.out)
+                    digest.main([self.out, os.path.join(self.tmp.name, case, 'after', 'digests')])
+                self.assertEqual(sorted(os.listdir(self.out)), ['session_index.json', 'sessions.jsonl', 'stats.json', 'turns.jsonl'])
+
     def test_long_output_path(self):
         self.out = os.path.join(self.tmp.name, *(f'long path {i}' + '0123456789' * 5 for i in range(4)), 'Raw')
         self.assertGreater(len(self.out), 260)

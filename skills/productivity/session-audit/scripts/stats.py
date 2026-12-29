@@ -10,7 +10,7 @@ from datetime import datetime
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # python3 -I leaves it out
-from private_files import replacing
+from private_files import replacing, require_whole
 
 C = collections.Counter
 SRC = ('claude', 'codex')
@@ -36,6 +36,7 @@ def median(xs):
 
 
 def main(out):
+    require_whole(out)
     rs = jsonl(f'{out}/sessions.jsonl')
     H = [r for r in rs if r['kind'] in ('interactive', 'headless')]
     I = [r for r in rs if r['kind'] == 'interactive']
@@ -89,7 +90,7 @@ def main(out):
         'compactions': sum(r['compactions'] for r in I),
         'sessions_with_cmd': {k: sum(1 for r in I if r['cmd_tags'].get(k)) for k in ('pr_create', 'commit', 'push', 'test', 'typecheck', 'worktree', 'codex_exec', 'claude_p')},
     }
-    with replacing(f'{out}/stats.json') as f:
+    with replacing(f'{out}/stats.json') as [f]:
         json.dump(stats, f, indent=1)
     return stats
 

@@ -1,5 +1,8 @@
-"""Keeps the audit's folders and files readable only by the user who runs it (on Windows, also SYSTEM and Administrators)."""
-import contextlib, os, re, subprocess
+"""Keeps the audit's files private and whole: readable only by the user who runs it (on Windows, also SYSTEM and
+Administrators), and never a silent mix of two runs."""
+import contextlib, os, re, subprocess, sys
+
+INCOMPLETE = 'INCOMPLETE.txt'
 
 
 def restrict(path):
@@ -43,16 +46,39 @@ def private_dir(path, old_files=()):
 
 
 @contextlib.contextmanager
-def replacing(path):
-    """Write a new file that takes path's place at the end. The old file, with any access granted on it, stays whole until then."""
-    new = f'{path}.new'
-    if os.path.lexists(new):
-        os.remove(new)
+def replacing(*paths):
+    """Write new files that take the places of paths, all in one dir, at the end. Until then the old files stay whole.
+
+    Several files cannot change places in one step, so a note marks the dir while they do. A run that dies there
+    leaves the note behind, and require_whole refuses the dir until a later run completes.
+    """
+    note = os.path.join(os.path.dirname(paths[0]), INCOMPLETE)
+    new = [f'{p}.new' for p in paths]
+
+    def owner_only(path, flags):
+        return os.open(path, flags, 0o600)
+
+    def discard():
+        for n in filter(os.path.lexists, new):
+            os.remove(n)
+
+    discard()
     try:
-        with open(new, 'x', encoding='utf-8', opener=lambda p, flags: os.open(p, flags, 0o600)) as f:
-            yield f
-        os.replace(new, path)
+        with contextlib.ExitStack() as files:
+            yield [files.enter_context(open(n, 'x', encoding='utf-8', opener=owner_only)) for n in new]
+        if len(paths) > 1:
+            with open(note, 'w', encoding='utf-8', opener=owner_only) as f:
+                f.write('extract.py stopped before it finished. Run it again.\n')
+        for n, p in zip(new, paths):
+            os.replace(n, p)
+        if len(paths) > 1:
+            os.remove(note)
     except BaseException:
-        if os.path.lexists(new):
-            os.remove(new)
+        discard()
         raise
+
+
+def require_whole(path):
+    """Stop when the files in the dir may come from two different runs."""
+    if os.path.lexists(os.path.join(path, INCOMPLETE)):
+        sys.exit(f'The audit in {path} is incomplete: extract.py stopped while it was replacing the old files. Run extract.py again.')

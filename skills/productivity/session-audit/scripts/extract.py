@@ -409,7 +409,7 @@ def main(argv=None):
         r['kind'] = classify(r, tuple(a.health_check), SELF + tuple(a.self_prompt), out_names)
         rs.append(r)
     merge_forks(rs)
-    with replacing(f'{out}/sessions.jsonl') as so, replacing(f'{out}/turns.jsonl') as to:
+    with replacing(f'{out}/sessions.jsonl', f'{out}/turns.jsonl') as (so, to):
         for r in rs:
             turns = r.pop('user_turns')
             for k in ('last_assistant', 'marks', 'key'):

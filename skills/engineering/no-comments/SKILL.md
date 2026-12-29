@@ -18,7 +18,7 @@ The step is done when you hold the repo path and either the file list or the bas
 
 ## 2. Spawn the reviewer
 
-Take a **snapshot**, which is how step 3 tells the reviewer's edits from the user's. Save the output of `git status --short --untracked-files=all`, then copy every file it lists and every file in scope to a new temporary directory. A tracked file without a copy was **clean**: Git still holds its content.
+Take a **snapshot**, which is how step 3 tells the reviewer's edits from the user's. Save the commit `git rev-parse HEAD` prints and the output of `git status --short --untracked-files=all`, then copy every file that output lists and every file in scope to a new temporary directory. A tracked file the output does not list was **clean**: the saved commit holds its content.
 
 Spawn one subagent with a fresh context, so the reviewer has no stake in the comments you or the session wrote. Set its reasoning effort to `high`. Give it the repo path, the scope from step 1, and the absolute path of [`references/reviewer.md`](references/reviewer.md) in this skill's folder, with the instruction to read that file and follow it. Pass the file by path so its rules reach the reviewer unparaphrased.
 
@@ -28,10 +28,11 @@ Leave the scoped files alone until the reviewer replies.
 
 ## 3. Check the reviewer's work
 
-Read its report, then find its edits: compare each copied file with its copy, and run the same `git status` command again to see which clean files changed. Undo an edit in the way that keeps the user's work:
+Read its report, then find its edits: compare each copied file with its copy, and run the same `git status` command again to see which clean files changed and what is now staged. Undo an edit in the way that keeps the user's work:
 
-- A file with a copy: restore it from the copy. Git would also discard the user's uncommitted changes.
-- A clean file: run `git restore -- <file>` once the reviewer's report or commands show that the edit is its own. Otherwise leave the file as it is and name it in your report.
+- A file the saved output lists: restore it from its copy, and leave its staged content as it is, since that may be the user's. When its status letters differ from the saved ones, say so in your report.
+- A clean file: the reviewer may also have staged its edit, so restore the index and the working tree together with `git restore --source=<saved commit> --staged --worktree -- <file>`. Do this only when the reviewer's report or commands show that the whole change is its own and `HEAD` is still the saved commit. Otherwise leave the file as it is and name it in your report.
+- Part of a clean file in scope: under the same two conditions, unstage it with `git restore --staged -- <file>`, then put that part back from its copy.
 
 Settle every deletion and every flag:
 

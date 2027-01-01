@@ -44,18 +44,14 @@ Reviews come from `chatgpt-codex-connector[bot]`; `gh pr view` JSON shows `chatg
 Reply using the finding's comment id from the waiter:
 
 ```bash
-gh api repos/<owner>/<repo>/pulls/<n>/comments/<id>/replies \
-  -f body="Fixed in <sha>: <what changed>"
+gh api repos/<owner>/<repo>/pulls/<n>/comments/<id>/replies -f body="Fixed in <sha>: <what changed>"
 ```
 
 Use the substantive reason instead for declined findings, or the issue link for filed findings. Resolve bot-opened threads with the GraphQL `resolveReviewThread` mutation and their thread ids. This query lists unresolved thread ids, authors, and paths:
 
 ```bash
-gh api graphql --paginate \
-  -f query='query($o:String!,$r:String!,$n:Int!,$endCursor:String){repository(owner:$o,name:$r){pullRequest(number:$n){
-    reviewThreads(first:100,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{id isResolved path comments(first:1){nodes{author{login}}}}}}}}' \
-  -f o=<owner> -f r=<repo> -F n=<n> \
-  --jq '.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved==false) | "\(.id) \(.comments.nodes[0].author.login) \(.path)"'
+gh api graphql --paginate -f query='query($o:String!,$r:String!,$n:Int!,$endCursor:String){repository(owner:$o,name:$r){pullRequest(number:$n){
+    reviewThreads(first:100,after:$endCursor){pageInfo{hasNextPage endCursor} nodes{id isResolved path comments(first:1){nodes{author{login}}}}}}}}' -f o=<owner> -f r=<repo> -F n=<n> --jq '.data.repository.pullRequest.reviewThreads.nodes[] | select(.isResolved==false) | [.id, .comments.nodes[0].author.login, .path] | @tsv'
 ```
 
 ## GitHub rate limits

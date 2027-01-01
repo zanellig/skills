@@ -35,6 +35,16 @@ Use the label strings from `docs/agents/triage-labels.md`. When that file is mis
 
 3. **Prefer finishing valuable work.** Among work of comparable importance, prefer continuing the most important actionable PR, using remaining effort to break ties. Resume the existing PR rather than recommend duplicate implementation. An urgent issue can outrank every open PR. If finishing a PR first enables or briefly precedes the highest-priority issue, justify the delay and name that issue as next. Recommend one PR, then reassess priorities; unrelated open PRs are not a prerequisite queue.
 
+   Unresolved review threads are part of the remaining effort, and `gh pr view` does not show them. Count them for every open PR:
+
+   ```sh
+   gh api graphql --paginate -F owner='{owner}' -F repo='{repo}' -f query='
+     query($owner:String!,$repo:String!,$endCursor:String){repository(owner:$owner,name:$repo){
+       pullRequests(states:OPEN,first:50,after:$endCursor){pageInfo{hasNextPage endCursor}
+         nodes{number reviewThreads(last:100){nodes{isResolved}}}}}}' \
+     --jq '.data.repository.pullRequests.nodes[] | {number, unresolved: ([.reviewThreads.nodes[] | select(.isResolved | not)] | length)}'
+   ```
+
 4. **Verify the pick.** For a PR, inspect its current diff, acceptance criteria, checks, review threads, conflicts, and dependencies. Name what remains before merge; green checks alone do not establish completion. For an issue, search the code by domain concept to see whether its brief or body is already satisfied. When triage or a human decision is needed, name that as the first action. Drop completed work from the recommendation and verify the next candidate. The step is done when one PR or issue has a concrete next action and evidence for its priority.
 
 5. **Recommend.** Reply concisely in this shape, then end the turn:

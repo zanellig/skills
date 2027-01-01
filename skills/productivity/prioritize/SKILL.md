@@ -17,10 +17,8 @@ Use the label strings from `docs/agents/triage-labels.md`. When that file is mis
 1. **Build the pool.** Read open issues and PRs independently, including untriaged issues and PRs without linked issues:
 
    ```sh
-   gh issue list --state open --limit 1000 \
-     --json number,title,url,labels,body,createdAt,assignees,milestone,blockedBy,blocking
-   gh pr list --state open --limit 1000 \
-     --json number,title,url,labels,body,createdAt,assignees,milestone,isDraft,closingIssuesReferences
+   gh issue list --state open --limit 1000 --json number,title,url,labels,body,createdAt,assignees,milestone,blockedBy,blocking
+   gh pr list --state open --limit 1000 --json number,title,url,labels,body,createdAt,assignees,milestone,isDraft,closingIssuesReferences
    ```
 
    When either list returns exactly the limit, double it and rerun until it returns fewer. Use equivalent tracker tools when `gh` is unavailable.

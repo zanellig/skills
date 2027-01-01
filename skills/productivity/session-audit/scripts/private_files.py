@@ -18,9 +18,6 @@ def restrict(path):
     me = re.search(r'S-1-[\d-]+', subprocess.run([whoami, '/user'], check=True, capture_output=True, text=True).stdout).group()
     # Protected (P): inherits nothing. FA is full access; OICI passes it on to what is created inside.
     sddl = 'D:P' + ''.join(f"(A;{'OICI' if is_dir else ''};FA;;;{who})" for who in ('SY', 'BA', me))
-    native = os.path.abspath(path)
-    if not native.startswith('\\\\?\\'):  # the form that has no 260-character limit
-        native = '\\\\?\\UNC' + native[1:] if native.startswith('\\\\') else '\\\\?\\' + native
     api = ctypes.WinDLL('advapi32', use_last_error=True)
     descriptor, acl, flag = ctypes.c_void_p(), ctypes.c_void_p(), wintypes.BOOL()
     if not api.ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl, 1, ctypes.byref(descriptor), None):
@@ -29,7 +26,7 @@ def restrict(path):
         if not api.GetSecurityDescriptorDacl(descriptor, ctypes.byref(flag), ctypes.byref(acl), ctypes.byref(flag)):
             raise ctypes.WinError(ctypes.get_last_error())
         file_object, protected_dacl = 1, wintypes.DWORD(0x80000004)
-        error = api.SetNamedSecurityInfoW(ctypes.c_wchar_p(native), file_object, protected_dacl, None, None, acl, None)
+        error = api.SetNamedSecurityInfoW(ctypes.c_wchar_p(os.path.abspath(path)), file_object, protected_dacl, None, None, acl, None)
         if error:
             raise ctypes.WinError(error)
     finally:

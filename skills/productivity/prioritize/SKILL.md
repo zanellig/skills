@@ -41,8 +41,7 @@ Use the label strings from `docs/agents/triage-labels.md`. When that file is mis
    gh api graphql --paginate -F owner='{owner}' -F repo='{repo}' -f query='
      query($owner:String!,$repo:String!,$endCursor:String){repository(owner:$owner,name:$repo){
        pullRequests(states:OPEN,first:50,after:$endCursor){pageInfo{hasNextPage endCursor}
-         nodes{number reviewThreads(last:100){nodes{isResolved}}}}}}' \
-     --jq '.data.repository.pullRequests.nodes[] | {number, unresolved: ([.reviewThreads.nodes[] | select(.isResolved | not)] | length)}'
+         nodes{number reviewThreads(last:100){totalCount nodes{isResolved}}}}}}' --jq '.data.repository.pullRequests.nodes[] | {number, threads: .reviewThreads.totalCount, unresolvedInNewest100: ([.reviewThreads.nodes[] | select(.isResolved | not)] | length)}'
    ```
 
 4. **Verify the pick.** For a PR, inspect its current diff, acceptance criteria, checks, review threads, conflicts, and dependencies. Name what remains before merge; green checks alone do not establish completion. For an issue, search the code by domain concept to see whether its brief or body is already satisfied. When triage or a human decision is needed, name that as the first action. Drop completed work from the recommendation and verify the next candidate. The step is done when one PR or issue has a concrete next action and evidence for its priority.

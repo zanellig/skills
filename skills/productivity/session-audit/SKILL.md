@@ -11,11 +11,11 @@ Read the user's Claude Code and Codex history in chunks through delegates, merge
 
 **Orchestrator hygiene.** Raw session text stays in `out/` and `digests/`, and only delegates open those. Keep transcript text out of your own context: open no transcript, digest or `out/` file, and print none of it. A safeguard classifier once ended an orchestrator thread that had read security-themed sessions. Your inputs are `stats.json`, `status.json`, `check_cites.py` output and the findings files.
 
-Below, `<skill>` is this skill's directory. The scripts run with `python3 -I`.
+Below, `<skill>` is this skill's directory. The scripts run with `python3 -I`; where Python 3 has another command name, such as `py -3` on Windows, use that.
 
 ## 1. Scope
 
-Get from the user: the date range, the earlier review notes to compare against (ask if none are given), and any health-check prompts that differ from the defaults ("Reply only with Hi", "Respondé únicamente DISPONIBLE"). Create the audit directory `<audit>` owner-only (`mkdir -m 700`, default `~/.agents/session-reviews/audit-<today>`). Done when all four are fixed.
+Get from the user: the date range, the earlier review notes to compare against (ask if none are given), and any health-check prompts that differ from the defaults ("Reply only with Hi", "Respondé únicamente DISPONIBLE"). Create the audit directory `<audit>` owner-only (`mkdir -m 700`; on Windows, an ACL that inherits nothing and names only this user, SYSTEM and Administrators; default `~/.agents/session-reviews/audit-<today>`). Done when all four are fixed.
 
 ## 2. Extract
 

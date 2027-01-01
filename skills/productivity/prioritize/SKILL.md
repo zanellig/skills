@@ -17,10 +17,8 @@ Use the label strings from `docs/agents/triage-labels.md`. When that file is mis
 1. **Build the pool.** Read open issues and PRs independently, including untriaged issues and PRs without linked issues:
 
    ```sh
-   gh issue list --state open --limit 1000 \
-     --json number,title,url,labels,body,createdAt,assignees,milestone,blockedBy,blocking
-   gh pr list --state open --limit 1000 \
-     --json number,title,url,labels,body,createdAt,assignees,milestone,isDraft,closingIssuesReferences
+   gh issue list --state open --limit 1000 --json number,title,url,labels,body,createdAt,assignees,milestone,blockedBy,blocking
+   gh pr list --state open --limit 1000 --json number,title,url,labels,body,createdAt,assignees,milestone,isDraft,closingIssuesReferences
    ```
 
    When either list returns exactly the limit, double it and rerun until it returns fewer. Use equivalent tracker tools when `gh` is unavailable.
@@ -34,6 +32,15 @@ Use the label strings from `docs/agents/triage-labels.md`. When that file is mis
 2. **Rank by importance.** Read briefs and discussions for the contenders. Weigh the user's current goal, urgency, severity and impact, work unblocked directly or transitively across all open issues, and deadlines. Identify the highest-priority issue even when it needs triage. Recency, age, readiness labels, and small scope are secondary signals; explain any departure from explicit project priorities.
 
 3. **Prefer finishing valuable work.** Among work of comparable importance, prefer continuing the most important actionable PR, using remaining effort to break ties. Resume the existing PR rather than recommend duplicate implementation. An urgent issue can outrank every open PR. If finishing a PR first enables or briefly precedes the highest-priority issue, justify the delay and name that issue as next. Recommend one PR, then reassess priorities; unrelated open PRs are not a prerequisite queue.
+
+   Unresolved review threads are part of the remaining effort, and `gh pr view` does not show them. Count them for every open PR:
+
+   ```sh
+   gh api graphql --paginate -F owner='{owner}' -F repo='{repo}' -f query='
+     query($owner:String!,$repo:String!,$endCursor:String){repository(owner:$owner,name:$repo){
+       pullRequests(states:OPEN,first:50,after:$endCursor){pageInfo{hasNextPage endCursor}
+         nodes{number reviewThreads(last:100){totalCount nodes{isResolved}}}}}}' --jq '.data.repository.pullRequests.nodes[] | {number, threads: .reviewThreads.totalCount, unresolvedInNewest100: ([.reviewThreads.nodes[] | select(.isResolved | not)] | length)}'
+   ```
 
 4. **Verify the pick.** For a PR, inspect its current diff, acceptance criteria, checks, review threads, conflicts, and dependencies. Name what remains before merge; green checks alone do not establish completion. For an issue, search the code by domain concept to see whether its brief or body is already satisfied. When triage or a human decision is needed, name that as the first action. Drop completed work from the recommendation and verify the next candidate. The step is done when one PR or issue has a concrete next action and evidence for its priority.
 

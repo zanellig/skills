@@ -5,6 +5,7 @@
 ## Engineering
 
 - **[codebase-design](./engineering/codebase-design/SKILL.md)** — Shared vocabulary for designing deep modules.
+- **[design-review](./engineering/design-review/SKILL.md)** — Review a diff, or code you are about to change, against Ousterhout's red flags and turn each finding into a fix or a refactor proposal.
 - **[diagnosing-bugs](./engineering/diagnosing-bugs/SKILL.md)** — Diagnosis loop for hard bugs and performance regressions.
 - **[domain-modeling](./engineering/domain-modeling/SKILL.md)** — Build and sharpen a project's domain model.
 - **[implement-spec](./engineering/implement-spec/SKILL.md)** — Implement the result of /to-spec and /to-tickets in code.
